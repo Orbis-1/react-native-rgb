@@ -142,3 +142,6 @@ export default class RGBServices {
     return data;
   };
 }
+
+export { NETWORK };
+export type { RGBConfig };
