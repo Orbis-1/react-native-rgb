@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.authors      = package["author"]
 
   s.platforms    = { :ios => "11.0" }
-  s.source       = { :git => "https://github.com/cakesoft-shashank/react-native-rgb.git", :tag => "#{s.version}" }
+  s.source       = { :git => "https://github.com/bithyve/react-native-rgb.git", :tag => "#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm,swift}"
 
@@ -36,6 +36,7 @@ Pod::Spec.new do |s|
     s.dependency "RCTRequired"
     s.dependency "RCTTypeSafety"
     s.dependency "ReactCommon/turbomodule/core"
+    s.ios.vendored_frameworks = "ios/rgb_libFFI.xcframework"
    end
   end    
 end

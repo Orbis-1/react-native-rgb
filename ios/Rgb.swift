@@ -1,8 +1,10 @@
+import Foundation
+
 @objc(Rgb)
 class Rgb: NSObject {
 
-  @objc(multiply:withB:withResolver:withRejecter:)
-  func multiply(a: Float, b: Float, resolve:RCTPromiseResolveBlock,reject:RCTPromiseRejectBlock) -> Void {
-    resolve(a*b)
+    @objc(generateNewKeys:withResolver:withRejecter:)
+    func generateNewKeys(network: String, resolve:RCTPromiseResolveBlock,reject:RCTPromiseRejectBlock) {
+        resolve(generateKeys(bitcoinNetwork: BitcoinNetwork.testnet))
   }
 }

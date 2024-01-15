@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5E555C0D2413F4C50049A1A2 /* Rgb.mm in Sources */ = {isa = PBXBuildFile; fileRef = B3E7B5891CC2AC0600A0062D /* Rgb.mm */; };
-		F4FF95D7245B92E800C19C63 /*  Rgb.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4FF95D6245B92E800C19C63 /*  Rgb.swift */; };
+		35F82A1E2B4EFA3A00684721 /* RgbLib.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F82A1D2B4EFA3A00684721 /* RgbLib.swift */; };
+		F4FF95D7245B92E800C19C63 /* Rgb.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4FF95D6245B92E800C19C63 /* Rgb.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -25,6 +25,7 @@
 
 /* Begin PBXFileReference section */
 		134814201AA4EA6300B7C361 /* libRgb.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libRgb.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		35F82A1D2B4EFA3A00684721 /* RgbLib.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RgbLib.swift; sourceTree = "<group>"; };
 		B3E7B5891CC2AC0600A0062D /* Rgb.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Rgb.mm; sourceTree = "<group>"; };
 		F4FF95D5245B92E700C19C63 /* Rgb-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Rgb-Bridging-Header.h"; sourceTree = "<group>"; };
 		F4FF95D6245B92E800C19C63 /* Rgb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rgb.swift; sourceTree = "<group>"; };
@@ -52,6 +53,7 @@
 		58B511D21A9E6C8500147676 = {
 			isa = PBXGroup;
 			children = (
+				35F82A1D2B4EFA3A00684721 /* RgbLib.swift */,
 				F4FF95D6245B92E800C19C63 /* Rgb.swift */,
 				B3E7B5891CC2AC0600A0062D /* Rgb.mm */,
 				F4FF95D5245B92E700C19C63 /* Rgb-Bridging-Header.h */,
@@ -117,7 +119,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F4FF95D7245B92E800C19C63 /* Rgb.swift in Sources */,
-				B3E7B58A1CC2AC0600A0062D /* Rgb.mm in Sources */,
+				35F82A1E2B4EFA3A00684721 /* RgbLib.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

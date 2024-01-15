@@ -28,7 +28,7 @@ DerivedData
 *.ipa
 *.xcuserstate
 project.xcworkspace
-
+ios/rgb_libFFI.xcframework
 # Android/IJ
 #
 .classpath

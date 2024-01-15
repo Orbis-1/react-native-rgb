@@ -1,18 +1,20 @@
 import * as React from 'react';
 
 import { StyleSheet, View, Text } from 'react-native';
-import { multiply } from 'react-native-rgb';
+import RGB from 'react-native-rgb';
 
 export default function App() {
-  const [result, setResult] = React.useState<number | undefined>();
+  const [result, setResult] = React.useState<string | undefined>();
 
   React.useEffect(() => {
-    multiply(3, 7).then(setResult);
+    RGB.generateKeys()
+      .then((keys) => setResult(JSON.stringify(keys)))
+      .catch((e) => console.log(e));
   }, []);
 
   return (
     <View style={styles.container}>
-      <Text>Result: {result}</Text>
+      <Text selectable>Result: {result}</Text>
     </View>
   );
 }
