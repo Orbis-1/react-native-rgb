@@ -1,6 +1,7 @@
 # react-native-rgb
 
-r
+React Native library for [RGB Protocol](https://rgb.info). This library simplifies the process of adding RGB to any React-Native app.
+
 
 ## Installation
 
@@ -11,11 +12,11 @@ npm install react-native-rgb
 ## Usage
 
 ```js
-import { multiply } from 'react-native-rgb';
+import RGB from 'react-native-rgb';
 
 // ...
 
-const result = await multiply(3, 7);
+const keys = await RGB.generateKeys();
 ```
 
 ## Contributing
