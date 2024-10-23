@@ -1,4 +1,4 @@
-package com.rgb
+package com.bithyve.tribe
 
 import android.util.Log
 import org.rgbtools.BitcoinNetwork
@@ -10,37 +10,43 @@ import org.rgbtools.WalletData
 
 object RGBWalletRepository {
 
-  val TAG = "RGBWalletRepository"
+    val TAG = "RGBWalletRepository"
 
-  lateinit var wallet: Wallet
-  lateinit var online: Online
-  lateinit var rgbNetwork: BitcoinNetwork
+    var wallet: Wallet? = null
+    var online: Online? = null
+    var rgbNetwork: BitcoinNetwork? = null
 
-  init {
-  }
+    init {
 
-  fun  initialize(network: String, mnemonic:String, xpub: String): String{
-    try {
-      rgbNetwork = getNetwork(network)
-      val walletData =  WalletData(
-        AppConstants.rgbDir.absolutePath,
-        rgbNetwork,
-        DatabaseType.SQLITE,
-        1u,
-        xpub,
-        mnemonic,
-        1u
-      )
-      wallet = Wallet(walletData)
-      online = wallet.goOnline(true, AppConstants.electrumURL)
-      return "true"
-    }catch (e: RgbLibException) {
-      Log.d(TAG, "initialize: "+e.message)
-      return "false"
     }
-  }
 
-  private fun getNetwork(network: String) : BitcoinNetwork {
-    return if(network == "TESTNET") BitcoinNetwork.TESTNET else BitcoinNetwork.MAINNET
-  }
+    fun  initialize(network: String, mnemonic:String, xpub: String): String{
+        try {
+            rgbNetwork = getNetwork(network)
+            val walletData =  WalletData(
+                AppConstants.rgbDir.absolutePath,
+                rgbNetwork!!,
+                DatabaseType.SQLITE,
+                1u,
+                xpub,
+                mnemonic,
+                1u
+            )
+            wallet = Wallet(walletData)
+            online = wallet!!.goOnline(true, AppConstants.electrumURL)
+            Log.d(TAG, "initialize:online $mnemonic")
+            return "true"
+        }catch (e: RgbLibException) {
+            Log.d(TAG, "initialize: "+e.message)
+            return "false"
+        }
+    }
+
+//    fun checkWalletInitialized(): Boolean {
+//        return this::wallet.isInitialized && this::online.isInitialized
+//    }
+
+    private fun getNetwork(network: String) : BitcoinNetwork {
+        return if(network == "TESTNET") BitcoinNetwork.TESTNET else BitcoinNetwork.MAINNET
+    }
 }
