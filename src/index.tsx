@@ -1,9 +1,11 @@
 import Rgb from './NativeRgb';
 import * as Interfaces from './Interfaces';
+import { Wallet } from './Wallet';
 
 export * from './Interfaces';
+export * from './Wallet';
 
-export { Interfaces };
+export { Interfaces, Wallet };
 
 export async function generateKeys(
   bitcoinNetwork: Interfaces.BitcoinNetwork,

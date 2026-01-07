@@ -3,6 +3,21 @@ import Foundation
 
 @objc(RgbSwiftHelper)
 public class RgbSwiftHelper: NSObject {
+  
+  private static func getNetwork(_ network: String) -> BitcoinNetwork {
+    switch network.uppercased() {
+    case "MAINNET":
+      return .mainnet
+    case "TESTNET":
+      return .testnet
+    case "TESTNET4":
+      return .testnet4
+    case "REGTEST":
+      return .regtest
+    default:
+      fatalError("Unknown BitcoinNetwork: \(network)")
+    }
+  }
   @objc
   public static func _generateKeys(_ bitcoinNetwork: String) -> NSDictionary {
     let network: BitcoinNetwork
@@ -57,6 +72,1552 @@ public class RgbSwiftHelper: NSObject {
     } catch {
       let errorData = ["error": error.localizedDescription]
       return errorData as NSDictionary
+    }
+  }
+  
+  private static func getAssetSchema(_ schema: String) -> AssetSchema {
+    switch schema.uppercased() {
+    case "NIA":
+      return .nia
+    case "UDA":
+      return .uda
+    case "CFA":
+      return .cfa
+    case "IFA":
+      return .ifa
+    default:
+      fatalError("Unknown AssetSchema: \(schema)")
+    }
+  }
+  
+  @objc(_initializeWallet:accountXpubVanilla:accountXpubColored:mnemonic:masterFingerprint:supportedSchemas:maxAllocationsPerUtxo:vanillaKeychain:)
+  public static func _initializeWallet(
+    _ network: String,
+    _ accountXpubVanilla: String,
+    _ accountXpubColored: String,
+    _ mnemonic: String,
+    _ masterFingerprint: String,
+    _ supportedSchemas: NSArray,
+    _ maxAllocationsPerUtxo: NSNumber,
+    _ vanillaKeychain: NSNumber
+  ) -> NSDictionary {
+    do {
+      // Validate inputs
+      guard !network.isEmpty, !accountXpubVanilla.isEmpty, !accountXpubColored.isEmpty,
+            !mnemonic.isEmpty, !masterFingerprint.isEmpty else {
+        return ["error": "All string parameters must be non-empty"] as NSDictionary
+      }
+      
+      guard supportedSchemas.count > 0 else {
+        return ["error": "supportedSchemas must not be empty"] as NSDictionary
+      }
+      
+      // Ensure AppConstants is initialized - access shared instance safely
+      let constants = AppConstants.shared
+      // Ensure initialization happens on main thread if needed
+      if Thread.isMainThread {
+        constants.ensureInitialized()
+      } else {
+        DispatchQueue.main.sync {
+          constants.ensureInitialized()
+        }
+      }
+      
+      guard let rgbDir = constants.rgbDir else {
+        return ["error": "RGB directory not initialized. Call AppConstants.initContext() first."] as NSDictionary
+      }
+      
+      let bitcoinNetwork = getNetwork(network)
+      var schemaList: [AssetSchema] = []
+      for schemaStr in supportedSchemas {
+        if let schemaString = schemaStr as? String {
+          schemaList.append(getAssetSchema(schemaString))
+        }
+      }
+      
+      let walletData = WalletData(
+        dataDir: rgbDir.path,
+        bitcoinNetwork: bitcoinNetwork,
+        databaseType: .sqlite,
+        maxAllocationsPerUtxo: UInt32(maxAllocationsPerUtxo.intValue),
+        accountXpubVanilla: accountXpubVanilla,
+        accountXpubColored: accountXpubColored,
+        mnemonic: mnemonic,
+        masterFingerprint: masterFingerprint,
+        vanillaKeychain: UInt8(vanillaKeychain.intValue),
+        supportedSchemas: schemaList
+      )
+      let wallet = try Wallet(walletData: walletData)
+      
+      // Ensure WalletStore is accessible
+      let store = WalletStore.shared
+      let walletId = store.create(wallet: wallet)
+      return ["walletId": walletId] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_goOnline:skipConsistencyCheck:indexerUrl:)
+  public static func _goOnline(
+    _ walletId: NSNumber,
+    _ skipConsistencyCheck: Bool,
+    _ indexerUrl: String
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let online = try session.wallet.goOnline(
+        skipConsistencyCheck: skipConsistencyCheck,
+        indexerUrl: indexerUrl
+      )
+      WalletStore.shared.setOnline(id: walletId.intValue, online: online)
+      return [:] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getBtcBalance:skipSync:)
+  public static func _getBtcBalance(
+    _ walletId: NSNumber,
+    _ skipSync: Bool
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let btcBalance = try session.wallet.getBtcBalance(
+        online: session.online,
+        skipSync: skipSync
+      )
+      
+      let vanilla: [String: NSNumber] = [
+        "settled": NSNumber(value: btcBalance.vanilla.settled),
+        "future": NSNumber(value: btcBalance.vanilla.future),
+        "spendable": NSNumber(value: btcBalance.vanilla.spendable)
+      ]
+      
+      let colored: [String: NSNumber] = [
+        "settled": NSNumber(value: btcBalance.colored.settled),
+        "future": NSNumber(value: btcBalance.colored.future),
+        "spendable": NSNumber(value: btcBalance.colored.spendable)
+      ]
+      
+      return [
+        "vanilla": vanilla,
+        "colored": colored
+      ] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_walletClose:)
+  public static func _walletClose(_ walletId: NSNumber) -> NSDictionary {
+    WalletStore.shared.remove(id: walletId.intValue)
+    return [:] as NSDictionary
+  }
+  
+  // Helper functions for type conversions
+  private static func getAssignment(_ assignmentDict: NSDictionary) -> Assignment {
+    guard let type = assignmentDict["type"] as? String else {
+      fatalError("Assignment type is required")
+    }
+    
+    switch type.uppercased() {
+    case "FUNGIBLE":
+      guard let amount = assignmentDict["amount"] as? NSNumber else {
+        fatalError("Amount is required for FUNGIBLE assignment")
+      }
+      return .fungible(amount: amount.uint64Value)
+    case "NON_FUNGIBLE":
+      return .nonFungible
+    case "INFLATION_RIGHT":
+      guard let amount = assignmentDict["amount"] as? NSNumber else {
+        fatalError("Amount is required for INFLATION_RIGHT assignment")
+      }
+      return .inflationRight(amount: amount.uint64Value)
+    case "REPLACE_RIGHT":
+      return .replaceRight
+    case "ANY":
+      return .any
+    default:
+      fatalError("Unknown Assignment type: \(type)")
+    }
+  }
+  
+  private static func getRefreshFilter(_ filterDict: NSDictionary) -> RefreshFilter {
+    guard let statusStr = filterDict["status"] as? String else {
+      fatalError("RefreshFilter status is required")
+    }
+    
+    let status: RefreshTransferStatus
+    switch statusStr.uppercased() {
+    case "WAITING_COUNTERPARTY":
+      status = .waitingCounterparty
+    case "WAITING_CONFIRMATIONS":
+      status = .waitingConfirmations
+    default:
+      fatalError("Unknown RefreshTransferStatus: \(statusStr)")
+    }
+    
+    guard let incoming = filterDict["incoming"] as? Bool else {
+      fatalError("RefreshFilter incoming is required")
+    }
+    
+    return RefreshFilter(status: status, incoming: incoming)
+  }
+  
+  private static func getRecipient(_ recipientDict: NSDictionary) -> Recipient {
+    guard let recipientId = recipientDict["recipientId"] as? String else {
+      fatalError("Recipient recipientId is required")
+    }
+    
+    guard let assignmentDict = recipientDict["assignment"] as? NSDictionary else {
+      fatalError("Recipient assignment is required")
+    }
+    let assignment = getAssignment(assignmentDict)
+    
+    guard let transportEndpointsArray = recipientDict["transportEndpoints"] as? NSArray else {
+      fatalError("Recipient transportEndpoints is required")
+    }
+    var transportEndpoints: [String] = []
+    for endpoint in transportEndpointsArray {
+      if let endpointStr = endpoint as? String {
+        transportEndpoints.append(endpointStr)
+      }
+    }
+    
+    // WitnessData is optional
+    let witnessData: WitnessData?
+    if let witnessDataDict = recipientDict["witnessData"] as? NSDictionary {
+      guard let amountSatValue = witnessDataDict["amountSat"] as? NSNumber else {
+        fatalError("WitnessData amountSat is required")
+      }
+      let amountSat = amountSatValue.uint64Value
+      
+      let blinding: UInt64?
+      if let blindingValue = witnessDataDict["blinding"] as? NSNumber {
+        blinding = blindingValue.uint64Value
+      } else {
+        blinding = nil
+      }
+      
+      witnessData = WitnessData(amountSat: amountSat, blinding: blinding)
+    } else {
+      witnessData = nil
+    }
+    
+    return Recipient(recipientId: recipientId, witnessData: witnessData, assignment: assignment, transportEndpoints: transportEndpoints)
+  }
+  
+  private static func balanceToDict(_ balance: Balance) -> NSDictionary {
+    return [
+      "settled": NSNumber(value: balance.settled),
+      "future": NSNumber(value: balance.future),
+      "spendable": NSNumber(value: balance.spendable)
+    ] as NSDictionary
+  }
+  
+  private static func assetCfaToDict(_ asset: AssetCfa) -> NSDictionary {
+    var dict: [String: Any] = [
+      "assetId": asset.assetId,
+      "name": asset.name,
+      "precision": NSNumber(value: asset.precision),
+      "issuedSupply": NSNumber(value: asset.issuedSupply),
+      "timestamp": NSNumber(value: asset.timestamp),
+      "addedAt": NSNumber(value: asset.addedAt),
+      "balance": balanceToDict(asset.balance)
+    ]
+    
+    if let details = asset.details {
+      dict["details"] = details
+    }
+    
+    if let media = asset.media {
+      dict["media"] = [
+        "filePath": media.filePath,
+        "mime": media.mime
+      ] as NSDictionary
+    }
+    
+    return dict as NSDictionary
+  }
+  
+  private static func assetIfaToDict(_ asset: AssetIfa) -> NSDictionary {
+    var dict: [String: Any] = [
+      "assetId": asset.assetId,
+      "ticker": asset.ticker,
+      "name": asset.name,
+      "precision": NSNumber(value: asset.precision),
+      "initialSupply": NSNumber(value: asset.initialSupply),
+      "maxSupply": NSNumber(value: asset.maxSupply),
+      "knownCirculatingSupply": NSNumber(value: asset.knownCirculatingSupply),
+      "timestamp": NSNumber(value: asset.timestamp),
+      "addedAt": NSNumber(value: asset.addedAt),
+      "balance": balanceToDict(asset.balance)
+    ]
+    
+    if let details = asset.details {
+      dict["details"] = details
+    }
+    
+    if let media = asset.media {
+      dict["media"] = [
+        "filePath": media.filePath,
+        "mime": media.mime
+      ] as NSDictionary
+    }
+    
+    if let rejectListUrl = asset.rejectListUrl {
+      dict["rejectListUrl"] = rejectListUrl
+    }
+    
+    return dict as NSDictionary
+  }
+  
+  private static func assetNiaToDict(_ asset: AssetNia) -> NSDictionary {
+    return [
+      "assetId": asset.assetId,
+      "ticker": asset.ticker,
+      "name": asset.name,
+      "precision": NSNumber(value: asset.precision),
+      "timestamp": NSNumber(value: asset.timestamp),
+      "addedAt": NSNumber(value: asset.addedAt),
+      "balance": balanceToDict(asset.balance)
+    ] as NSDictionary
+  }
+  
+  private static func assetUdaToDict(_ asset: AssetUda) -> NSDictionary {
+    var dict: [String: Any] = [
+      "assetId": asset.assetId,
+      "ticker": asset.ticker,
+      "name": asset.name,
+      "precision": NSNumber(value: asset.precision),
+      "timestamp": NSNumber(value: asset.timestamp),
+      "addedAt": NSNumber(value: asset.addedAt),
+      "balance": balanceToDict(asset.balance)
+    ]
+    
+    if let details = asset.details {
+      dict["details"] = details
+    }
+        
+    return dict as NSDictionary
+  }
+  
+  private static func operationResultToDict(_ result: OperationResult) -> NSDictionary {
+    return [
+      "txid": result.txid,
+      "batchTransferIdx": NSNumber(value: result.batchTransferIdx)
+    ] as NSDictionary
+  }
+  
+  private static func receiveDataToDict(_ data: ReceiveData) -> NSDictionary {
+    var dict: [String: Any] = [
+      "invoice": data.invoice,
+      "recipientId": data.recipientId,
+      "batchTransferIdx": NSNumber(value: data.batchTransferIdx)
+    ]
+    
+    if let expirationTimestamp = data.expirationTimestamp {
+      dict["expirationTimestamp"] = NSNumber(value: expirationTimestamp)
+    }
+    
+    return dict as NSDictionary
+  }
+  
+  // Wallet methods
+  @objc(_backup:backupPath:password:)
+  public static func _backup(_ walletId: NSNumber, _ backupPath: String, _ password: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      try session.wallet.backup(backupPath: backupPath, password: password)
+      return [:] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_backupInfo:)
+  public static func _backupInfo(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let hasBackup = try session.wallet.backupInfo()
+      return ["hasBackup": NSNumber(value: hasBackup)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_blindReceive:assetId:assignment:durationSeconds:transportEndpoints:minConfirmations:)
+  public static func _blindReceive(
+    _ walletId: NSNumber,
+    _ assetId: String?,
+    _ assignment: NSDictionary,
+    _ durationSeconds: NSNumber?,
+    _ transportEndpoints: NSArray,
+    _ minConfirmations: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let assignmentObj = getAssignment(assignment)
+      var endpoints: [String] = []
+      for endpoint in transportEndpoints {
+        if let endpointStr = endpoint as? String {
+          endpoints.append(endpointStr)
+        }
+      }
+      
+      let receiveData = try session.wallet.blindReceive(
+        assetId: assetId,
+        assignment: assignmentObj,
+        durationSeconds: durationSeconds?.uint32Value,
+        transportEndpoints: endpoints,
+        minConfirmations: minConfirmations.uint8Value
+      )
+      
+      return receiveDataToDict(receiveData)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_createUtxos:upTo:num:size:feeRate:skipSync:)
+  public static func _createUtxos(
+    _ walletId: NSNumber,
+    _ upTo: NSNumber,
+    _ num: NSNumber?,
+    _ size: NSNumber?,
+    _ feeRate: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let count = try session.wallet.createUtxos(
+        online: online,
+        upTo: upTo.boolValue,
+        num: num?.uint8Value,
+        size: size?.uint32Value,
+        feeRate: feeRate.uint64Value,
+        skipSync: skipSync.boolValue
+      )
+      return ["count": NSNumber(value: count)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_createUtxosBegin:upTo:num:size:feeRate:skipSync:)
+  public static func _createUtxosBegin(
+    _ walletId: NSNumber,
+    _ upTo: NSNumber,
+    _ num: NSNumber?,
+    _ size: NSNumber?,
+    _ feeRate: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let psbt = try session.wallet.createUtxosBegin(
+        online: online,
+        upTo: upTo.boolValue,
+        num: num?.uint8Value,
+        size: size?.uint32Value,
+        feeRate: feeRate.uint64Value,
+        skipSync: skipSync.boolValue
+      )
+      return ["psbt": psbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_createUtxosEnd:signedPsbt:skipSync:)
+  public static func _createUtxosEnd(
+    _ walletId: NSNumber,
+    _ signedPsbt: String,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let count = try session.wallet.createUtxosEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
+      return ["count": NSNumber(value: count)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_deleteTransfers:batchTransferIdx:noAssetOnly:)
+  public static func _deleteTransfers(
+    _ walletId: NSNumber,
+    _ batchTransferIdx: NSNumber?,
+    _ noAssetOnly: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let deleted = try session.wallet.deleteTransfers(
+        batchTransferIdx: batchTransferIdx?.int32Value,
+        noAssetOnly: noAssetOnly.boolValue
+      )
+      return ["deleted": NSNumber(value: deleted)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_drainTo:address:destroyAssets:feeRate:)
+  public static func _drainTo(
+    _ walletId: NSNumber,
+    _ address: String,
+    _ destroyAssets: NSNumber,
+    _ feeRate: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let txid = try session.wallet.drainTo(
+        online: online,
+        address: address,
+        destroyAssets: destroyAssets.boolValue,
+        feeRate: feeRate.uint64Value
+      )
+      return ["txid": txid] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_drainToBegin:address:destroyAssets:feeRate:)
+  public static func _drainToBegin(
+    _ walletId: NSNumber,
+    _ address: String,
+    _ destroyAssets: NSNumber,
+    _ feeRate: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let psbt = try session.wallet.drainToBegin(
+        online: online,
+        address: address,
+        destroyAssets: destroyAssets.boolValue,
+        feeRate: feeRate.uint64Value
+      )
+      return ["psbt": psbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_drainToEnd:signedPsbt:)
+  public static func _drainToEnd(
+    _ walletId: NSNumber,
+    _ signedPsbt: String
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let txid = try session.wallet.drainToEnd(online: online, signedPsbt: signedPsbt)
+      return ["txid": txid] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_failTransfers:batchTransferIdx:noAssetOnly:skipSync:)
+  public static func _failTransfers(
+    _ walletId: NSNumber,
+    _ batchTransferIdx: NSNumber?,
+    _ noAssetOnly: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let failed = try session.wallet.failTransfers(
+        online: online,
+        batchTransferIdx: batchTransferIdx?.int32Value,
+        noAssetOnly: noAssetOnly.boolValue,
+        skipSync: skipSync.boolValue
+      )
+      return ["failed": NSNumber(value: failed)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_finalizePsbt:signedPsbt:)
+  public static func _finalizePsbt(_ walletId: NSNumber, _ signedPsbt: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let finalizedPsbt = try session.wallet.finalizePsbt(signedPsbt: signedPsbt)
+      return ["psbt": finalizedPsbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getAddress:)
+  public static func _getAddress(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let address = try session.wallet.getAddress()
+      return ["address": address] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getAssetBalance:assetId:)
+  public static func _getAssetBalance(_ walletId: NSNumber, _ assetId: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let balance = try session.wallet.getAssetBalance(assetId: assetId)
+      return balanceToDict(balance)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getAssetMetadata:assetId:)
+  public static func _getAssetMetadata(_ walletId: NSNumber, _ assetId: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let metadata = try session.wallet.getAssetMetadata(assetId: assetId)
+      var dict: [String: Any] = [
+        "assetId": assetId,
+        "name": metadata.name
+      ]
+      
+      if let ticker = metadata.ticker {
+        dict["ticker"] = ticker
+      }
+      if let details = metadata.details {
+        dict["details"] = details
+      }
+      dict["precision"] = NSNumber(value: metadata.precision)
+      dict["maxSupply"] = NSNumber(value: metadata.maxSupply)
+      dict["timestamp"] = NSNumber(value: metadata.timestamp)
+      
+      return dict as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getFeeEstimation:blocks:)
+  public static func _getFeeEstimation(_ walletId: NSNumber, _ blocks: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let feeRate = try session.wallet.getFeeEstimation(online: online, blocks: blocks.uint16Value)
+      return ["feeRate": NSNumber(value: feeRate)] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_getMediaDir:)
+  public static func _getMediaDir(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    let mediaDir = session.wallet.getMediaDir()
+    return ["mediaDir": mediaDir] as NSDictionary
+  }
+  
+  @objc(_getWalletData:)
+  public static func _getWalletData(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    let walletData = session.wallet.getWalletData()
+    
+    let networkString: String
+    switch walletData.bitcoinNetwork {
+    case .mainnet: networkString = "MAINNET"
+    case .testnet: networkString = "TESTNET"
+    case .testnet4: networkString = "TESTNET4"
+    case .regtest: networkString = "REGTEST"
+    case .signet: networkString = "SIGNET"
+    }
+    
+    let dbTypeString: String
+    switch walletData.databaseType {
+    case .sqlite: dbTypeString = "SQLITE"
+    }
+    
+    var schemaStrings: [String] = []
+    for schema in walletData.supportedSchemas {
+      switch schema {
+      case .nia: schemaStrings.append("NIA")
+      case .uda: schemaStrings.append("UDA")
+      case .cfa: schemaStrings.append("CFA")
+      case .ifa: schemaStrings.append("IFA")
+      }
+    }
+    
+    var dict: [String: Any] = [
+      "dataDir": walletData.dataDir,
+      "bitcoinNetwork": networkString,
+      "databaseType": dbTypeString,
+      "maxAllocationsPerUtxo": NSNumber(value: walletData.maxAllocationsPerUtxo),
+      "accountXpubVanilla": walletData.accountXpubVanilla,
+      "accountXpubColored": walletData.accountXpubColored,
+      "masterFingerprint": walletData.masterFingerprint,
+      "supportedSchemas": schemaStrings
+    ]
+    
+    if let mnemonic = walletData.mnemonic {
+      dict["mnemonic"] = mnemonic
+    }
+    if let vanillaKeychain = walletData.vanillaKeychain {
+      dict["vanillaKeychain"] = NSNumber(value: vanillaKeychain)
+    }
+    
+    return dict as NSDictionary
+  }
+  
+  @objc(_getWalletDir:)
+  public static func _getWalletDir(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    let walletDir = session.wallet.getWalletDir()
+    return ["walletDir": walletDir] as NSDictionary
+  }
+  
+  @objc(_inflate:assetId:inflationAmounts:feeRate:minConfirmations:)
+  public static func _inflate(
+    _ walletId: NSNumber,
+    _ assetId: String,
+    _ inflationAmounts: NSArray,
+    _ feeRate: NSNumber,
+    _ minConfirmations: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      var amounts: [UInt64] = []
+      for amount in inflationAmounts {
+        if let amountNum = amount as? NSNumber {
+          amounts.append(amountNum.uint64Value)
+        }
+      }
+      
+      let result = try session.wallet.inflate(
+        online: online,
+        assetId: assetId,
+        inflationAmounts: amounts,
+        feeRate: feeRate.uint64Value,
+        minConfirmations: minConfirmations.uint8Value
+      )
+      
+      return operationResultToDict(result)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_inflateBegin:assetId:inflationAmounts:feeRate:minConfirmations:)
+  public static func _inflateBegin(
+    _ walletId: NSNumber,
+    _ assetId: String,
+    _ inflationAmounts: NSArray,
+    _ feeRate: NSNumber,
+    _ minConfirmations: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      var amounts: [UInt64] = []
+      for amount in inflationAmounts {
+        if let amountNum = amount as? NSNumber {
+          amounts.append(amountNum.uint64Value)
+        }
+      }
+      
+      let psbt = try session.wallet.inflateBegin(
+        online: online,
+        assetId: assetId,
+        inflationAmounts: amounts,
+        feeRate: feeRate.uint64Value,
+        minConfirmations: minConfirmations.uint8Value
+      )
+      
+      return ["psbt": psbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_inflateEnd:signedPsbt:)
+  public static func _inflateEnd(_ walletId: NSNumber, _ signedPsbt: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let result = try session.wallet.inflateEnd(online: online, signedPsbt: signedPsbt)
+      return operationResultToDict(result)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_issueAssetCfa:name:details:precision:amounts:filePath:)
+  public static func _issueAssetCfa(
+    _ walletId: NSNumber,
+    _ name: String,
+    _ details: String?,
+    _ precision: NSNumber,
+    _ amounts: NSArray,
+    _ filePath: String?
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      var amountsList: [UInt64] = []
+      for amount in amounts {
+        if let amountNum = amount as? NSNumber {
+          amountsList.append(amountNum.uint64Value)
+        }
+      }
+      
+      let asset = try session.wallet.issueAssetCfa(
+        name: name,
+        details: details,
+        precision: precision.uint8Value,
+        amounts: amountsList,
+        filePath: filePath
+      )
+      
+      return assetCfaToDict(asset)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_issueAssetIfa:ticker:name:precision:amounts:inflationAmounts:replaceRightsNum:rejectListUrl:)
+  public static func _issueAssetIfa(
+    _ walletId: NSNumber,
+    _ ticker: String,
+    _ name: String,
+    _ precision: NSNumber,
+    _ amounts: NSArray,
+    _ inflationAmounts: NSArray,
+    _ replaceRightsNum: NSNumber,
+    _ rejectListUrl: String?
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      var amountsList: [UInt64] = []
+      for amount in amounts {
+        if let amountNum = amount as? NSNumber {
+          amountsList.append(amountNum.uint64Value)
+        }
+      }
+      
+      var inflationAmountsList: [UInt64] = []
+      for amount in inflationAmounts {
+        if let amountNum = amount as? NSNumber {
+          inflationAmountsList.append(amountNum.uint64Value)
+        }
+      }
+      
+      let asset = try session.wallet.issueAssetIfa(
+        ticker: ticker,
+        name: name,
+        precision: precision.uint8Value,
+        amounts: amountsList,
+        inflationAmounts: inflationAmountsList,
+        replaceRightsNum: replaceRightsNum.uint8Value,
+        rejectListUrl: rejectListUrl
+      )
+      
+      return assetIfaToDict(asset)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_issueAssetNia:ticker:name:precision:amounts:)
+  public static func _issueAssetNia(
+    _ walletId: NSNumber,
+    _ ticker: String,
+    _ name: String,
+    _ precision: NSNumber,
+    _ amounts: NSArray
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      var amountsList: [UInt64] = []
+      for amount in amounts {
+        if let amountNum = amount as? NSNumber {
+          amountsList.append(amountNum.uint64Value)
+        }
+      }
+      
+      let asset = try session.wallet.issueAssetNia(
+        ticker: ticker,
+        name: name,
+        precision: precision.uint8Value,
+        amounts: amountsList
+      )
+      
+      return assetNiaToDict(asset)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_issueAssetUda:ticker:name:details:precision:mediaFilePath:attachmentsFilePaths:)
+  public static func _issueAssetUda(
+    _ walletId: NSNumber,
+    _ ticker: String,
+    _ name: String,
+    _ details: String?,
+    _ precision: NSNumber,
+    _ mediaFilePath: String?,
+    _ attachmentsFilePaths: NSArray
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      var attachmentsList: [String] = []
+      for attachment in attachmentsFilePaths {
+        if let attachmentStr = attachment as? String {
+          attachmentsList.append(attachmentStr)
+        }
+      }
+      
+      let asset = try session.wallet.issueAssetUda(
+        ticker: ticker,
+        name: name,
+        details: details,
+        precision: precision.uint8Value,
+        mediaFilePath: mediaFilePath,
+        attachmentsFilePaths: attachmentsList
+      )
+      
+      return assetUdaToDict(asset)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_listAssets:filterAssetSchemas:)
+  public static func _listAssets(_ walletId: NSNumber, _ filterAssetSchemas: NSArray) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      var schemaList: [AssetSchema] = []
+      for schemaStr in filterAssetSchemas {
+        if let schemaString = schemaStr as? String {
+          schemaList.append(getAssetSchema(schemaString))
+        }
+      }
+      
+      let assets = try session.wallet.listAssets(filterAssetSchemas: schemaList)
+      
+      var niaArray: [[String: Any]] = []
+      for asset in assets.nia ?? [] {
+          niaArray.append(assetNiaToDict(asset) as! [String: Any])
+      }
+      
+      var udaArray: [[String: Any]] = []
+      for asset in assets.uda ?? [] {
+        udaArray.append(assetUdaToDict(asset) as! [String: Any])
+      }
+      
+      var cfaArray: [[String: Any]] = []
+      for asset in assets.cfa ?? [] {
+        cfaArray.append(assetCfaToDict(asset) as! [String: Any])
+      }
+      
+      var ifaArray: [[String: Any]] = []
+      for asset in assets.ifa ?? [] {
+        ifaArray.append(assetIfaToDict(asset) as! [String: Any])
+      }
+      
+      return [
+        "nia": niaArray,
+        "uda": udaArray,
+        "cfa": cfaArray,
+        "ifa": ifaArray
+      ] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_listTransactions:skipSync:)
+  public static func _listTransactions(_ walletId: NSNumber, _ skipSync: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let transactions = try session.wallet.listTransactions(online: session.online, skipSync: skipSync.boolValue)
+      
+      var transactionsArray: [[String: Any]] = []
+      for tx in transactions {
+        let txTypeString: String
+        switch tx.transactionType {
+        case .rgbSend: txTypeString = "RGB_SEND"
+        case .drain: txTypeString = "DRAIN"
+        case .createUtxos: txTypeString = "CREATE_UTXOS"
+        case .user: txTypeString = "USER"
+        }
+        
+        var txDict: [String: Any] = [
+          "transactionType": txTypeString,
+          "txid": tx.txid,
+          "received": NSNumber(value: tx.received),
+          "sent": NSNumber(value: tx.sent),
+          "fee": NSNumber(value: tx.fee)
+        ]
+        
+        if let confirmationTime = tx.confirmationTime {
+          txDict["confirmationTime"] = NSNumber(value: confirmationTime.timestamp)
+        }
+        
+        transactionsArray.append(txDict)
+      }
+      
+      return ["transactions": transactionsArray] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_listTransfers:assetId:)
+  public static func _listTransfers(_ walletId: NSNumber, _ assetId: String?) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let transfers = try session.wallet.listTransfers(assetId: assetId)
+      
+      var transfersArray: [[String: Any]] = []
+      for transfer in transfers {
+        let kindString: String
+        switch transfer.kind {
+        case .issuance: kindString = "ISSUANCE"
+        case .receiveBlind: kindString = "RECEIVE_BLIND"
+        case .receiveWitness: kindString = "RECEIVE_WITNESS"
+        case .send: kindString = "SEND"
+        case .inflation: kindString = "INFLATION"
+        }
+        
+        let statusString: String
+        switch transfer.status {
+        case .waitingCounterparty: statusString = "WAITING_COUNTERPARTY"
+        case .waitingConfirmations: statusString = "WAITING_CONFIRMATIONS"
+        case .settled: statusString = "SETTLED"
+        case .failed: statusString = "FAILED"
+        }
+        
+        var transportEndpointsStrings: [String] = []
+        for endpoint in transfer.transportEndpoints {
+          transportEndpointsStrings.append(endpoint.endpoint)
+        }
+        
+        var transferDict: [String: Any] = [
+          "transferIdx": NSNumber(value: transfer.idx),
+          "batchTransferIdx": NSNumber(value: transfer.batchTransferIdx),
+          "createdAt": NSNumber(value: transfer.createdAt),
+          "updatedAt": NSNumber(value: transfer.updatedAt),
+          "kind": kindString,
+          "status": statusString,
+          "transportEndpoints": transportEndpointsStrings.joined(separator: ","),
+          "assignments": transfer.assignments.count
+        ]
+        
+        if let txid = transfer.txid {
+          transferDict["txid"] = txid
+        }
+        if let recipientId = transfer.recipientId {
+          transferDict["recipientId"] = recipientId
+        }
+        if let receiveUtxo = transfer.receiveUtxo {
+          transferDict["receiveUtxo"] = NSNumber(value: receiveUtxo.vout)
+        }
+        if let changeUtxo = transfer.changeUtxo {
+          transferDict["changeUtxo"] = NSNumber(value: changeUtxo.vout)
+        }
+        if let expiration = transfer.expiration {
+          transferDict["expiration"] = NSNumber(value: expiration)
+        }
+        if let invoiceString = transfer.invoiceString {
+          transferDict["invoiceString"] = invoiceString
+        }
+        if let consignmentPath = transfer.consignmentPath {
+          transferDict["consignmentPath"] = consignmentPath
+        }
+        
+        transfersArray.append(transferDict)
+      }
+      
+      return ["transfers": transfersArray] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_listUnspents:settledOnly:skipSync:)
+  public static func _listUnspents(
+    _ walletId: NSNumber,
+    _ settledOnly: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let unspents = try session.wallet.listUnspents(online: session.online, settledOnly: settledOnly.boolValue, skipSync: skipSync.boolValue)
+      
+      var unspentsArray: [[String: Any]] = []
+      for unspent in unspents {
+        var unspentDict: [String: Any] = [
+//          "utxo": unspent.utxo.txid,
+//          "vout": NSNumber(value: unspent.utxo.vout),
+//          "amount": NSNumber(value: unspent.amount),
+//          "colorable": String(unspent.utxo.colorable),
+          "rgbAllocations": NSNumber(value: unspent.rgbAllocations.count)
+        ]
+        
+        unspentsArray.append(unspentDict)
+      }
+      
+      return ["unspents": unspentsArray] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_refresh:assetId:filter:skipSync:)
+  public static func _refresh(
+    _ walletId: NSNumber,
+    _ assetId: String?,
+    _ filter: NSArray,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      var filterList: [RefreshFilter] = []
+      for filterItem in filter {
+        if let filterDict = filterItem as? NSDictionary {
+          filterList.append(getRefreshFilter(filterDict))
+        }
+      }
+      
+      let refreshed = try session.wallet.refresh(online: online, assetId: assetId, filter: filterList, skipSync: skipSync.boolValue)
+      
+      var result: [String: Any] = [:]
+      for (idx, refreshedTransfer) in refreshed {
+        var refreshedDict: [String: Any] = [:]
+        if let updatedStatus = refreshedTransfer.updatedStatus {
+          let statusString: String
+          switch updatedStatus {
+          case .waitingCounterparty: statusString = "WAITING_COUNTERPARTY"
+          case .waitingConfirmations: statusString = "WAITING_CONFIRMATIONS"
+          case .settled: statusString = "SETTLED"
+          case .failed: statusString = "FAILED"
+          }
+          refreshedDict["updatedStatus"] = statusString
+        }
+        if let failure = refreshedTransfer.failure {
+          refreshedDict["failure"] = failure.localizedDescription
+        }
+        result[String(idx)] = refreshedDict
+      }
+      
+      return result as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_send:recipientMap:donation:feeRate:minConfirmations:skipSync:)
+  public static func _send(
+    _ walletId: NSNumber,
+    _ recipientMap: NSDictionary,
+    _ donation: NSNumber,
+    _ feeRate: NSNumber,
+    _ minConfirmations: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      var recipientMapNative: [String: [Recipient]] = [:]
+      for (key, value) in recipientMap {
+        if let keyStr = key as? String, let recipientsArray = value as? NSArray {
+          var recipientsList: [Recipient] = []
+          for recipientItem in recipientsArray {
+            if let recipientDict = recipientItem as? NSDictionary {
+              recipientsList.append(getRecipient(recipientDict))
+            }
+          }
+          recipientMapNative[keyStr] = recipientsList
+        }
+      }
+      
+      let result = try session.wallet.send(
+        online: online,
+        recipientMap: recipientMapNative,
+        donation: donation.boolValue,
+        feeRate: feeRate.uint64Value,
+        minConfirmations: minConfirmations.uint8Value,
+        skipSync: skipSync.boolValue
+      )
+      
+      return operationResultToDict(result)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sendBegin:recipientMap:donation:feeRate:minConfirmations:)
+  public static func _sendBegin(
+    _ walletId: NSNumber,
+    _ recipientMap: NSDictionary,
+    _ donation: NSNumber,
+    _ feeRate: NSNumber,
+    _ minConfirmations: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      var recipientMapNative: [String: [Recipient]] = [:]
+      for (key, value) in recipientMap {
+        if let keyStr = key as? String, let recipientsArray = value as? NSArray {
+          var recipientsList: [Recipient] = []
+          for recipientItem in recipientsArray {
+            if let recipientDict = recipientItem as? NSDictionary {
+              recipientsList.append(getRecipient(recipientDict))
+            }
+          }
+          recipientMapNative[keyStr] = recipientsList
+        }
+      }
+      
+      let psbt = try session.wallet.sendBegin(
+        online: online,
+        recipientMap: recipientMapNative,
+        donation: donation.boolValue,
+        feeRate: feeRate.uint64Value,
+        minConfirmations: minConfirmations.uint8Value
+      )
+      
+      return ["psbt": psbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sendBtc:address:amount:feeRate:skipSync:)
+  public static func _sendBtc(
+    _ walletId: NSNumber,
+    _ address: String,
+    _ amount: NSNumber,
+    _ feeRate: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let txid = try session.wallet.sendBtc(
+        online: online,
+        address: address,
+        amount: amount.uint64Value,
+        feeRate: feeRate.uint64Value,
+        skipSync: skipSync.boolValue
+      )
+      return ["txid": txid] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sendBtcBegin:address:amount:feeRate:skipSync:)
+  public static func _sendBtcBegin(
+    _ walletId: NSNumber,
+    _ address: String,
+    _ amount: NSNumber,
+    _ feeRate: NSNumber,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let psbt = try session.wallet.sendBtcBegin(
+        online: online,
+        address: address,
+        amount: amount.uint64Value,
+        feeRate: feeRate.uint64Value,
+        skipSync: skipSync.boolValue
+      )
+      return ["psbt": psbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sendBtcEnd:signedPsbt:skipSync:)
+  public static func _sendBtcEnd(
+    _ walletId: NSNumber,
+    _ signedPsbt: String,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let txid = try session.wallet.sendBtcEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
+      return ["txid": txid] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sendEnd:signedPsbt:skipSync:)
+  public static func _sendEnd(
+    _ walletId: NSNumber,
+    _ signedPsbt: String,
+    _ skipSync: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      let result = try session.wallet.sendEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
+      return operationResultToDict(result)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_signPsbt:unsignedPsbt:)
+  public static func _signPsbt(_ walletId: NSNumber, _ unsignedPsbt: String) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let signedPsbt = try session.wallet.signPsbt(unsignedPsbt: unsignedPsbt)
+      return ["psbt": signedPsbt] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_sync:)
+  public static func _sync(_ walletId: NSNumber) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    guard let online = session.online else {
+      return ["error": "Wallet is not online"] as NSDictionary
+    }
+    
+    do {
+      try session.wallet.sync(online: online)
+      return [:] as NSDictionary
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
+    }
+  }
+  
+  @objc(_witnessReceive:assetId:assignment:durationSeconds:transportEndpoints:minConfirmations:)
+  public static func _witnessReceive(
+    _ walletId: NSNumber,
+    _ assetId: String?,
+    _ assignment: NSDictionary,
+    _ durationSeconds: NSNumber?,
+    _ transportEndpoints: NSArray,
+    _ minConfirmations: NSNumber
+  ) -> NSDictionary {
+    guard let session = WalletStore.shared.get(id: walletId.intValue) else {
+      return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
+    }
+    
+    do {
+      let assignmentObj = getAssignment(assignment)
+      var endpoints: [String] = []
+      for endpoint in transportEndpoints {
+        if let endpointStr = endpoint as? String {
+          endpoints.append(endpointStr)
+        }
+      }
+      
+      let receiveData = try session.wallet.witnessReceive(
+        assetId: assetId,
+        assignment: assignmentObj,
+        durationSeconds: durationSeconds?.uint32Value,
+        transportEndpoints: endpoints,
+        minConfirmations: minConfirmations.uint8Value
+      )
+      
+      return receiveDataToDict(receiveData)
+    } catch {
+      return ["error": error.localizedDescription] as NSDictionary
     }
   }
 }
