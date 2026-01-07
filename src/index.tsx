@@ -1,5 +1,19 @@
 import Rgb from './NativeRgb';
+import * as Interfaces from './Interfaces';
 
-export function multiply(a: number, b: number): string {
-  return Rgb.multiply(a, b);
+export * from './Interfaces';
+
+export { Interfaces };
+
+export async function generateKeys(
+  bitcoinNetwork: Interfaces.BitcoinNetwork,
+): Promise<Interfaces.Keys> {
+  return Rgb.generateKeys(bitcoinNetwork);
+}
+
+export async function restoreKeys(
+  bitcoinNetwork: Interfaces.BitcoinNetwork,
+  mnemonic: string,
+): Promise<Interfaces.Keys> {
+  return Rgb.restoreKeys(bitcoinNetwork, mnemonic);
 }
