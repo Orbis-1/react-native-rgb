@@ -20,7 +20,11 @@ export class Wallet {
   constructor(keys: Interfaces.Keys, options?: WalletOptions) {
     this.keys = keys;
     this.network = options?.network || 'TESTNET';
-    this.supportedSchemas = options?.supportedSchemas || [Interfaces.AssetSchema.CFA, Interfaces.AssetSchema.NIA, Interfaces.AssetSchema.UDA];
+    this.supportedSchemas = options?.supportedSchemas || [
+      Interfaces.AssetSchema.CFA,
+      Interfaces.AssetSchema.NIA,
+      Interfaces.AssetSchema.UDA,
+    ];
     this.maxAllocationsPerUtxo = options?.maxAllocationsPerUtxo ?? 1;
     this.vanillaKeychain = options?.vanillaKeychain ?? 0;
   }
@@ -70,18 +74,16 @@ export class Wallet {
       throw new Error('Failed to initialize wallet');
     }
 
-    await Rgb.goOnline(
-      this.walletId,
-      skipConsistencyCheck,
-      indexerUrl
-    );
+    await Rgb.goOnline(this.walletId, skipConsistencyCheck, indexerUrl);
   }
 
   /**
    * Get the BTC balance
    * @param skipSync - Whether to skip sync (default: false)
    */
-  async getBtcBalance(skipSync: boolean = false): Promise<Interfaces.BtcBalance> {
+  async getBtcBalance(
+    skipSync: boolean = false
+  ): Promise<Interfaces.BtcBalance> {
     await this.ensureInitialized();
 
     if (this.walletId === null) {
@@ -206,7 +208,10 @@ export class Wallet {
     );
   }
 
-  async createUtxosEnd(signedPsbt: string, skipSync: boolean = false): Promise<number> {
+  async createUtxosEnd(
+    signedPsbt: string,
+    skipSync: boolean = false
+  ): Promise<number> {
     await this.ensureInitialized();
     return await Rgb.createUtxosEnd(this.getWalletId(), signedPsbt, skipSync);
   }
@@ -245,7 +250,12 @@ export class Wallet {
     feeRate: number
   ): Promise<string> {
     await this.ensureInitialized();
-    return await Rgb.drainTo(this.getWalletId(), address, destroyAssets, feeRate);
+    return await Rgb.drainTo(
+      this.getWalletId(),
+      address,
+      destroyAssets,
+      feeRate
+    );
   }
 
   async drainToBegin(
@@ -254,7 +264,12 @@ export class Wallet {
     feeRate: number
   ): Promise<string> {
     await this.ensureInitialized();
-    return await Rgb.drainToBegin(this.getWalletId(), address, destroyAssets, feeRate);
+    return await Rgb.drainToBegin(
+      this.getWalletId(),
+      address,
+      destroyAssets,
+      feeRate
+    );
   }
 
   async drainToEnd(signedPsbt: string): Promise<string> {
@@ -425,12 +440,16 @@ export class Wallet {
   }
 
   // List methods
-  async listAssets(filterAssetSchemas: Interfaces.AssetSchema[]): Promise<Interfaces.Assets> {
+  async listAssets(
+    filterAssetSchemas: Interfaces.AssetSchema[]
+  ): Promise<Interfaces.Assets> {
     await this.ensureInitialized();
     return await Rgb.listAssets(this.getWalletId(), filterAssetSchemas);
   }
 
-  async listTransactions(skipSync: boolean = false): Promise<Interfaces.Transaction[]> {
+  async listTransactions(
+    skipSync: boolean = false
+  ): Promise<Interfaces.Transaction[]> {
     await this.ensureInitialized();
     return await Rgb.listTransactions(this.getWalletId(), skipSync);
   }
@@ -493,7 +512,10 @@ export class Wallet {
     );
   }
 
-  async sendEnd(signedPsbt: string, skipSync: boolean = false): Promise<Interfaces.OperationResult> {
+  async sendEnd(
+    signedPsbt: string,
+    skipSync: boolean = false
+  ): Promise<Interfaces.OperationResult> {
     await this.ensureInitialized();
     return await Rgb.sendEnd(this.getWalletId(), signedPsbt, skipSync);
   }
@@ -506,7 +528,13 @@ export class Wallet {
     skipSync: boolean = false
   ): Promise<string> {
     await this.ensureInitialized();
-    return await Rgb.sendBtc(this.getWalletId(), address, amount, feeRate, skipSync);
+    return await Rgb.sendBtc(
+      this.getWalletId(),
+      address,
+      amount,
+      feeRate,
+      skipSync
+    );
   }
 
   async sendBtcBegin(
@@ -516,10 +544,19 @@ export class Wallet {
     skipSync: boolean = false
   ): Promise<string> {
     await this.ensureInitialized();
-    return await Rgb.sendBtcBegin(this.getWalletId(), address, amount, feeRate, skipSync);
+    return await Rgb.sendBtcBegin(
+      this.getWalletId(),
+      address,
+      amount,
+      feeRate,
+      skipSync
+    );
   }
 
-  async sendBtcEnd(signedPsbt: string, skipSync: boolean = false): Promise<string> {
+  async sendBtcEnd(
+    signedPsbt: string,
+    skipSync: boolean = false
+  ): Promise<string> {
     await this.ensureInitialized();
     return await Rgb.sendBtcEnd(this.getWalletId(), signedPsbt, skipSync);
   }
@@ -530,4 +567,3 @@ export class Wallet {
     await Rgb.sync(this.getWalletId());
   }
 }
-

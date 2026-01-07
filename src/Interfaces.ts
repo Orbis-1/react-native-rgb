@@ -35,14 +35,21 @@ export const AssetSchema = {
   IFA: 'IFA' as const,
 } as const;
 
-export type AssignmentType = 'FUNGIBLE' | 'NON_FUNGIBLE' | 'INFLATION_RIGHT' | 'REPLACE_RIGHT' | 'ANY';
+export type AssignmentType =
+  | 'FUNGIBLE'
+  | 'NON_FUNGIBLE'
+  | 'INFLATION_RIGHT'
+  | 'REPLACE_RIGHT'
+  | 'ANY';
 
 export type Assignment = {
   type: AssignmentType;
   amount?: number;
 };
 
-export type RefreshTransferStatus = 'WAITING_COUNTERPARTY' | 'WAITING_CONFIRMATIONS';
+export type RefreshTransferStatus =
+  | 'WAITING_COUNTERPARTY'
+  | 'WAITING_CONFIRMATIONS';
 
 export type RefreshFilter = {
   status: RefreshTransferStatus;
@@ -155,7 +162,11 @@ export type Transfer = {
   createdAt: number;
   updatedAt: number;
   kind: 'ISSUANCE' | 'RECEIVE_BLIND' | 'RECEIVE_WITNESS' | 'SEND' | 'INFLATION';
-  status: 'WAITING_COUNTERPARTY' | 'WAITING_CONFIRMATIONS' | 'SETTLED' | 'FAILED';
+  status:
+    | 'WAITING_COUNTERPARTY'
+    | 'WAITING_CONFIRMATIONS'
+    | 'SETTLED'
+    | 'FAILED';
   txid?: string;
   recipientId?: string;
   receiveUtxo?: number;
@@ -176,7 +187,11 @@ export type Unspent = {
 };
 
 export type RefreshedTransfer = {
-  updatedStatus?: 'WAITING_COUNTERPARTY' | 'WAITING_CONFIRMATIONS' | 'SETTLED' | 'FAILED';
+  updatedStatus?:
+    | 'WAITING_COUNTERPARTY'
+    | 'WAITING_CONFIRMATIONS'
+    | 'SETTLED'
+    | 'FAILED';
   failure?: string;
 };
 

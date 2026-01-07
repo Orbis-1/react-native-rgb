@@ -1,6 +1,11 @@
 import { Text, View, StyleSheet, ScrollView } from 'react-native';
 import { useEffect, useState } from 'react';
-import { generateKeys, Wallet, BitcoinNetwork, AssetSchema } from 'react-native-rgb';
+import {
+  generateKeys,
+  Wallet,
+  BitcoinNetwork,
+  AssetSchema,
+} from 'react-native-rgb';
 
 export default function App() {
   const [status, setStatus] = useState<string>('Initializing...');
@@ -13,7 +18,9 @@ export default function App() {
         const keys = await generateKeys(BitcoinNetwork.TESTNET4);
         console.log('keys', keys);
         setMnemonic(keys.mnemonic);
-        setStatus(`Keys generated. Mnemonic: ${keys.mnemonic.substring(0, 20)}...`);
+        setStatus(
+          `Keys generated. Mnemonic: ${keys.mnemonic.substring(0, 20)}...`
+        );
 
         setStatus('Creating wallet...');
         const wallet = new Wallet(keys, {
@@ -28,10 +35,14 @@ export default function App() {
         console.log('btcBalance', btcBalance);
         const address = await wallet.getAddress();
         console.log('address', address);
-        const listAssets = await wallet.listAssets([AssetSchema.NIA, AssetSchema.UDA, AssetSchema.CFA, AssetSchema.IFA]);
+        const listAssets = await wallet.listAssets([
+          AssetSchema.NIA,
+          AssetSchema.UDA,
+          AssetSchema.CFA,
+          AssetSchema.IFA,
+        ]);
         console.log('listAssets', listAssets);
         setStatus('Success! Wallet operations completed.');
-
       } catch (e) {
         const errorMessage = e instanceof Error ? e.message : String(e);
         setStatus(`Error: ${errorMessage}`);
@@ -39,7 +50,7 @@ export default function App() {
       }
     }
 
-    void run();
+    run().catch((err) => console.error('Failed to run:', err));
   }, []);
 
   return (
