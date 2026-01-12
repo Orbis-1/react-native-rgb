@@ -49,7 +49,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://www.github.com/Orbis-1/react-native-rgb.git"
+    "url": "git+https://github.com/Orbis-1/react-native-rgb.git"
   },
   "author": "Orbis1 <shashank@bithyve.com> (https://orbis1.io/)",
   "license": "MIT",
