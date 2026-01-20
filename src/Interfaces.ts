@@ -1,10 +1,16 @@
-export type BitcoinNetwork = 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST';
+export type BitcoinNetwork =
+  | 'MAINNET'
+  | 'TESTNET'
+  | 'TESTNET4'
+  | 'REGTEST'
+  | 'SIGNET';
 
 export const BitcoinNetwork = {
   MAINNET: 'MAINNET' as const,
   TESTNET: 'TESTNET' as const,
   TESTNET4: 'TESTNET4' as const,
   REGTEST: 'REGTEST' as const,
+  SIGNET: 'SIGNET' as const,
 } as const;
 
 export type Keys = {

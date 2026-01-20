@@ -14,6 +14,8 @@ public class RgbSwiftHelper: NSObject {
       return .testnet4
     case "REGTEST":
       return .regtest
+    case "SIGNET":
+      return .signet
     default:
       fatalError("Unknown BitcoinNetwork: \(network)")
     }
@@ -30,6 +32,8 @@ public class RgbSwiftHelper: NSObject {
       network = .testnet4
     case "REGTEST":
       network = .regtest
+    case "SIGNET":
+      network = .signet
     default:
       fatalError("Unknown BitcoinNetwork: \(bitcoinNetwork)")
     }
@@ -56,6 +60,9 @@ public class RgbSwiftHelper: NSObject {
       network = .testnet4
     case "REGTEST":
       network = .regtest
+    case "SIGNET":
+      network = .signet
+    
     default:
       fatalError("Unknown BitcoinNetwork: \(bitcoinNetwork)")
     }

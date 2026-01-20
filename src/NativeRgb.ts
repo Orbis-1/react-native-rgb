@@ -2,7 +2,7 @@ import { TurboModuleRegistry, type TurboModule } from 'react-native';
 
 export interface Spec extends TurboModule {
   generateKeys(
-    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST'
+    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST' | 'SIGNET'
   ): Promise<{
     mnemonic: string;
     xpub: string;
@@ -11,7 +11,7 @@ export interface Spec extends TurboModule {
     masterFingerprint: string;
   }>;
   restoreKeys(
-    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST',
+    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST' | 'SIGNET',
     mnemonic: string
   ): Promise<{
     mnemonic: string;

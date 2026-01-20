@@ -60,6 +60,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           "TESTNET" -> BitcoinNetwork.TESTNET
           "TESTNET4" -> BitcoinNetwork.TESTNET4
           "REGTEST" -> BitcoinNetwork.REGTEST
+          "SIGNET" -> BitcoinNetwork.SIGNET
           else -> throw IllegalArgumentException("Unknown BitcoinNetwork: $bitcoinNetwork")
         }
 
@@ -85,6 +86,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           "TESTNET" -> BitcoinNetwork.TESTNET
           "TESTNET4" -> BitcoinNetwork.TESTNET4
           "REGTEST" -> BitcoinNetwork.REGTEST
+          "SIGNET" -> BitcoinNetwork.SIGNET
           else -> throw IllegalArgumentException("Unknown BitcoinNetwork: $bitcoinNetwork")
         }
         val keys = restoreKeys(bitcoinNetwork = network, mnemonic = mnemonic)
@@ -107,6 +109,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       "TESTNET" -> BitcoinNetwork.TESTNET
       "TESTNET4" -> BitcoinNetwork.TESTNET4
       "REGTEST" -> BitcoinNetwork.REGTEST
+      "SIGNET" -> BitcoinNetwork.SIGNET
       else -> throw IllegalArgumentException("Unknown BitcoinNetwork: $network")
     }
   }
@@ -983,6 +986,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           BitcoinNetwork.TESTNET -> "TESTNET"
           BitcoinNetwork.TESTNET4 -> "TESTNET4"
           BitcoinNetwork.REGTEST -> "REGTEST"
+          BitcoinNetwork.SIGNET -> "SIGNET"
           else -> {
             throw Exception("Unknown bitcoin network")
           }
