@@ -187,10 +187,10 @@ export type ReceiveData = {
 export type InvoiceData = {
   invoice: string;
   recipientId: string;
-  assetSchema: AssetSchema | null;
-  assetId: string | null;
+  assetSchema?: AssetSchema;
+  assetId?: string;
   assignment: Assignment;
-  assignmentName: string | null;
+  assignmentName?: string;
   network: BitcoinNetwork;
   expirationTimestamp: number | null;
   transportEndpoints: string[];

@@ -1989,13 +1989,24 @@ class RgbModule(reactContext: ReactApplicationContext) :
         val map = Arguments.createMap()
         map.putString("invoice", invoice)
         map.putString("recipientId", invoiceData.recipientId)
-        map.putString("assetSchema", invoiceData.assetSchema?.toString())
+        invoiceData.assetSchema?.let { schema ->
+          val assetSchemaString = when (schema) {
+            AssetSchema.NIA -> "NIA"
+            AssetSchema.UDA -> "UDA"
+            AssetSchema.CFA -> "CFA"
+            AssetSchema.IFA -> "IFA"
+          }
+          map.putString("assetSchema", assetSchemaString)
+        }
         map.putString("assetId", invoiceData.assetId)
-        map.putString("assignment", invoiceData.assignment.toString())
+        map.putMap("assignment", assignmentToMap(invoiceData.assignment))
         map.putString("assignmentName", invoiceData.assignmentName)
         map.putString("network", invoiceData.network.toString())
-        val transportEndpointsStrings = invoiceData.transportEndpoints.map { it }
-        map.putString("transportEndpoints", transportEndpointsStrings.joinToString(","))
+        val transportEndpointsArray = Arguments.createArray()
+        invoiceData.transportEndpoints.forEach {
+          transportEndpointsArray.pushString(it)
+        }
+        map.putArray("transportEndpoints", transportEndpointsArray)
 
         invoiceData.expirationTimestamp?.let {
           map.putDouble("expirationTimestamp", it.toDouble())
