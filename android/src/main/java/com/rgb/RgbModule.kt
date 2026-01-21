@@ -52,6 +52,25 @@ class RgbModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  private fun getErrorClassName(exception: Exception): String {
+    val className = exception.javaClass.name
+    // Handle nested classes (separated by $)
+    val parts = className.split('$')
+    // Take the last part and split by . to get simple name
+    val lastPart = parts.last().split('.').last()
+    return lastPart
+  }
+
+  private fun parseErrorMessage(message: String?): String {
+    if (message == null) return "Unknown error"
+    // Remove "details=" prefix if present
+    return if (message.startsWith("details=", ignoreCase = true)) {
+      message.substring(8).trim()
+    } else {
+      message
+    }
+  }
+
   override fun generateKeys(bitcoinNetwork: String, promise: Promise) {
     coroutineScope.launch(Dispatchers.IO) {
       try {
@@ -73,7 +92,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
         result.putString("masterFingerprint", keys.masterFingerprint)
         promise.resolve(result)
       } catch (e: Exception) {
-        promise.reject("GENERATE_KEYS_ERROR", e.message, e)
+        promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
       }
     }
   }
@@ -98,7 +117,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
         result.putString("masterFingerprint", keys.masterFingerprint)
         promise.resolve(result)
       } catch (e: Exception) {
-        promise.reject("RESTORE_KEYS_ERROR", e.message, e)
+        promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
       }
     }
   }
@@ -167,7 +186,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "initializeWallet error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("INITIALIZE_WALLET_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -196,7 +215,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "goOnline error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GO_ONLINE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -238,7 +257,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getBtcBalance error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_BTC_BALANCE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -254,7 +273,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "walletClose error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("WALLET_CLOSE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -465,7 +484,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "backup error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("BACKUP_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -485,7 +504,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "backupInfo error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("BACKUP_INFO_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -525,7 +544,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "blindReceive error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("BLIND_RECEIVE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -563,7 +582,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "createUtxos error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("CREATE_UTXOS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -601,7 +620,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "createUtxosBegin error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("CREATE_UTXOS_BEGIN_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -629,7 +648,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "createUtxosEnd error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("CREATE_UTXOS_END_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -657,7 +676,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "deleteTransfers error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("DELETE_TRANSFERS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -686,7 +705,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "drainTo error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("DRAIN_TO_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -715,7 +734,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "drainToBegin error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("DRAIN_TO_BEGIN_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -742,7 +761,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "drainToEnd error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("DRAIN_TO_END_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -776,7 +795,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "failTransfers error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("FAIL_TRANSFERS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -796,7 +815,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "finalizePsbt error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("FINALIZE_PSBT_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -816,7 +835,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getAddress error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_ADDRESS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -836,7 +855,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getAssetBalance error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_ASSET_BALANCE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -918,7 +937,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getAssetMetadata error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_ASSET_METADATA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -945,7 +964,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getFeeEstimation error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_FEE_ESTIMATION_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -965,7 +984,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getMediaDir error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_MEDIA_DIR_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1022,7 +1041,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getWalletData error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_WALLET_DATA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1042,7 +1061,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "getWalletDir error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("GET_WALLET_DIR_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1083,7 +1102,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "inflate error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("INFLATE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1124,7 +1143,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "inflateBegin error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("INFLATE_BEGIN_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1151,7 +1170,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "inflateEnd error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("INFLATE_END_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1190,7 +1209,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "issueAssetCfa error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("ISSUE_ASSET_CFA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1238,7 +1257,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "issueAssetIfa error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("ISSUE_ASSET_IFA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1275,7 +1294,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "issueAssetNia error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("ISSUE_ASSET_NIA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1316,7 +1335,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "issueAssetUda error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("ISSUE_ASSET_UDA_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1371,7 +1390,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "listAssets error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("LIST_ASSETS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1417,7 +1436,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "listTransactions error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("LIST_TRANSACTIONS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1489,7 +1508,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "listTransfers error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("LIST_TRANSFERS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1531,7 +1550,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "listUnspents error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("LIST_UNSPENTS_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1584,7 +1603,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "refresh error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("REFRESH_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1636,7 +1655,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "send error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1686,7 +1705,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sendBegin error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_BEGIN_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1722,7 +1741,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sendBtc error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_BTC_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1758,7 +1777,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sendBtcBegin error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_BTC_BEGIN_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1786,7 +1805,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sendBtcEnd error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_BTC_END_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1814,7 +1833,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sendEnd error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SEND_END_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1834,7 +1853,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "signPsbt error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SIGN_PSBT_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1857,7 +1876,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "sync error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("SYNC_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }
@@ -1897,7 +1916,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       } catch (e: Exception) {
         Log.e(TAG, "witnessReceive error: ${e.message}", e)
         withContext(Dispatchers.Main) {
-          promise.reject("WITNESS_RECEIVE_ERROR", e.message ?: "Unknown error", e)
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
       }
     }

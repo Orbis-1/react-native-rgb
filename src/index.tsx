@@ -4,6 +4,7 @@ import { Wallet } from './Wallet';
 
 export * from './Interfaces';
 export * from './Wallet';
+export * from './RgbError';
 
 export { Interfaces, Wallet };
 
@@ -11,6 +12,9 @@ export { Interfaces, Wallet };
  * Generates new keys for a wallet.
  * @param bitcoinNetwork - The Bitcoin network to use (MAINNET, TESTNET, TESTNET4, REGTEST, SIGNET)
  * @returns Promise resolving to Keys containing mnemonic, xpub, accountXpubVanilla, accountXpubColored, and masterFingerprint
+ * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+ *   - Invalid Bitcoin network
+ *   - Key generation fails
  */
 export async function generateKeys(
   bitcoinNetwork: Interfaces.BitcoinNetwork
@@ -23,6 +27,10 @@ export async function generateKeys(
  * @param bitcoinNetwork - The Bitcoin network to use (MAINNET, TESTNET, TESTNET4, REGTEST, SIGNET)
  * @param mnemonic - The mnemonic to restore the wallet from
  * @returns Promise resolving to Keys containing mnemonic, xpub, accountXpubVanilla, accountXpubColored, and masterFingerprint
+ * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+ *   - Invalid Bitcoin network
+ *   - Invalid mnemonic
+ *   - Key restoration fails
  */
 export async function restoreKeys(
   bitcoinNetwork: Interfaces.BitcoinNetwork,

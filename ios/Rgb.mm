@@ -33,10 +33,12 @@
   });
 }
 
-- (void)rejectPromise:(RCTPromiseRejectBlock)reject withError:(NSString *)errorMessage {
+- (void)rejectPromise:(RCTPromiseRejectBlock)reject 
+           withErrorCode:(NSString *)errorCode 
+            errorMessage:(NSString *)errorMessage {
   dispatch_async(dispatch_get_main_queue(), ^{
     if (reject) {
-      reject(@"ERROR", errorMessage ?: @"Unknown error", nil);
+      reject(errorCode ?: @"ERROR", errorMessage ?: @"Unknown error", nil);
     }
   });
 }
@@ -78,9 +80,10 @@
         NSDictionary *result = [RgbSwiftHelper _restoreKeys:strongBitcoinNetwork mnemonic:strongMnemonic];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"RESTORE_KEYS_ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"RESTORE_KEYS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -162,9 +165,10 @@
                 
                 NSString *errorMessage = result[@"error"];
                 if (errorMessage != nil) {
+                    NSString *errorCode = result[@"errorCode"] ?: @"INITIALIZE_WALLET_ERROR";
                     dispatch_async(dispatch_get_main_queue(), ^{
                         if (strongReject) {
-                            strongReject(@"INITIALIZE_WALLET_ERROR", errorMessage, nil);
+                            strongReject(errorCode, errorMessage, nil);
                         }
                     });
                 } else {
@@ -212,9 +216,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                 indexerUrl:strongIndexerUrl];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"GO_ONLINE_ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GO_ONLINE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -242,9 +247,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                   skipSync:[strongSkipSync boolValue]];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"GET_BTC_BALANCE_ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_BTC_BALANCE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -269,9 +275,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _walletClose:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"WALLET_CLOSE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -301,9 +308,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _backup:strongWalletId backupPath:strongBackupPath password:strongPassword];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"BACKUP_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -328,9 +336,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _backupInfo:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"BACKUP_INFO_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -370,9 +379,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                             minConfirmations:strongMinConfirmations];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"BLIND_RECEIVE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -412,9 +422,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                    skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"CREATE_UTXOS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -454,9 +465,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                         skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"CREATE_UTXOS_BEGIN_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -487,9 +499,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                        skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"CREATE_UTXOS_END_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -520,9 +533,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                      noAssetOnly:strongNoAssetOnly];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"DELETE_TRANSFERS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -556,9 +570,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                 feeRate:strongFeeRate];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"DRAIN_TO_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -592,9 +607,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                      feeRate:strongFeeRate];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"DRAIN_TO_BEGIN_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -621,9 +637,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _drainToEnd:strongWalletId signedPsbt:strongSignedPsbt];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"DRAIN_TO_END_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -657,9 +674,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                      skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"FAIL_TRANSFERS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -686,9 +704,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _finalizePsbt:strongWalletId signedPsbt:strongSignedPsbt];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"FINALIZE_PSBT_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -713,9 +732,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getAddress:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_ADDRESS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -742,9 +762,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getAssetBalance:strongWalletId assetId:strongAssetId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_ASSET_BALANCE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -771,9 +792,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getAssetMetadata:strongWalletId assetId:strongAssetId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_ASSET_METADATA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -800,9 +822,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getFeeEstimation:strongWalletId blocks:strongBlocks];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_FEE_ESTIMATION_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -827,9 +850,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getMediaDir:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_MEDIA_DIR_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -854,9 +878,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getWalletData:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_WALLET_DATA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -881,9 +906,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _getWalletDir:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"GET_WALLET_DIR_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -920,9 +946,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                         minConfirmations:strongMinConfirmations];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"INFLATE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -959,9 +986,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                             minConfirmations:strongMinConfirmations];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"INFLATE_BEGIN_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -988,9 +1016,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _inflateEnd:strongWalletId signedPsbt:strongSignedPsbt];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"INFLATE_END_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1030,9 +1059,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                       filePath:strongFilePath];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"ISSUE_ASSET_CFA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1078,9 +1108,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                 rejectListUrl:strongRejectListUrl];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"ISSUE_ASSET_IFA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1117,9 +1148,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                        amounts:strongAmounts];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"ISSUE_ASSET_NIA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1162,9 +1194,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                          attachmentsFilePaths:strongAttachmentsFilePaths];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"ISSUE_ASSET_UDA_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1191,9 +1224,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _listAssets:strongWalletId filterAssetSchemas:strongFilterAssetSchemas];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"LIST_ASSETS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1220,9 +1254,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _listTransactions:strongWalletId skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"LIST_TRANSACTIONS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1249,9 +1284,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
         NSDictionary *result = [RgbSwiftHelper _listTransfers:strongWalletId assetId:strongAssetId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"LIST_TRANSFERS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1282,9 +1318,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                     skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"LIST_UNSPENTS_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1318,9 +1355,10 @@ skipConsistencyCheck:(NSNumber *)skipConsistencyCheck
                                                skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"REFRESH_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1360,9 +1398,10 @@ minConfirmations:(NSNumber *)minConfirmations
                                             skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1399,9 +1438,10 @@ minConfirmations:(NSNumber *)minConfirmations
                                        minConfirmations:strongMinConfirmations];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_BEGIN_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1438,9 +1478,10 @@ minConfirmations:(NSNumber *)minConfirmations
                                                skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_BTC_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1477,9 +1518,10 @@ minConfirmations:(NSNumber *)minConfirmations
                                                     skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_BTC_BEGIN_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1508,9 +1550,10 @@ minConfirmations:(NSNumber *)minConfirmations
         NSDictionary *result = [RgbSwiftHelper _sendBtcEnd:strongWalletId signedPsbt:strongSignedPsbt skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_BTC_END_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1539,9 +1582,10 @@ minConfirmations:(NSNumber *)minConfirmations
         NSDictionary *result = [RgbSwiftHelper _sendEnd:strongWalletId signedPsbt:strongSignedPsbt skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SEND_END_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1568,9 +1612,10 @@ minConfirmations:(NSNumber *)minConfirmations
         NSDictionary *result = [RgbSwiftHelper _signPsbt:strongWalletId unsignedPsbt:strongUnsignedPsbt];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SIGN_PSBT_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1595,9 +1640,10 @@ minConfirmations:(NSNumber *)minConfirmations
         NSDictionary *result = [RgbSwiftHelper _sync:strongWalletId];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"SYNC_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {
@@ -1637,9 +1683,10 @@ minConfirmations:(NSNumber *)minConfirmations
                                             minConfirmations:strongMinConfirmations];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (strongReject) {
-                    strongReject(@"WITNESS_RECEIVE_ERROR", errorMessage, nil);
+                    strongReject(errorCode, errorMessage, nil);
                 }
             });
         } else {

@@ -77,6 +77,11 @@ export class Wallet {
    * @param indexerUrl - The URL of the RGB indexer service to connect to
    * @param skipConsistencyCheck - If true, skips the consistency check with the indexer (default: false)
    * @returns Promise that resolves when the wallet is successfully connected online
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The indexer URL is invalid or unreachable
+   *   - Network connectivity issues occur
+   *   - The consistency check fails (if skipConsistencyCheck is false)
    */
   async goOnline(
     indexerUrl: string,
@@ -96,6 +101,10 @@ export class Wallet {
    * Returns settled, future, and spendable balances for each wallet side.
    * @param skipSync - If true, skips syncing with the indexer before calculating balance (default: false)
    * @returns Promise resolving to BtcBalance containing vanilla and colored wallet balances
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Sync operation fails (if skipSync is false)
    */
   async getBtcBalance(
     skipSync: boolean = false
@@ -113,6 +122,9 @@ export class Wallet {
    * Closes the wallet and releases all associated resources.
    * After calling this method, the wallet instance can no longer be used for operations.
    * @returns Promise that resolves when the wallet has been successfully closed
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - An error occurs while closing the wallet
    */
   async close(): Promise<void> {
     if (this.walletId === null) {
@@ -151,6 +163,11 @@ export class Wallet {
    * @param backupPath - The file path where the backup should be saved
    * @param password - The encryption password for securing the backup file
    * @returns Promise that resolves when the backup has been successfully created
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The backup path is invalid or inaccessible
+   *   - Encryption fails
+   *   - File system errors occur
    */
   async backup(backupPath: string, password: string): Promise<void> {
     await this.ensureInitialized();
@@ -160,6 +177,9 @@ export class Wallet {
   /**
    * Checks whether a backup of the wallet has been created.
    * @returns Promise resolving to true if a backup exists, false otherwise
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - An error occurs while checking backup status
    */
   async backupInfo(): Promise<boolean> {
     await this.ensureInitialized();
@@ -176,6 +196,11 @@ export class Wallet {
    * @param transportEndpoints - Array of transport endpoint URLs (1-3 endpoints) for RGB data exchange (e.g., 'rpc://127.0.0.1')
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @returns Promise resolving to ReceiveData containing invoice, recipient ID, expiration, and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid assignment parameters
+   *   - Insufficient UTXOs available
+   *   - Invalid transport endpoints
    */
   async blindReceive(
     assetId: string | null,
@@ -205,6 +230,10 @@ export class Wallet {
    * @param transportEndpoints - Array of transport endpoint URLs (1-3 endpoints) for RGB data exchange (e.g., 'rpc://127.0.0.1')
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @returns Promise resolving to ReceiveData containing invoice, recipient ID, expiration, and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid assignment parameters
+   *   - Invalid transport endpoints
    */
   async witnessReceive(
     assetId: string | null,
@@ -234,6 +263,12 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param skipSync - If true, skips syncing with the indexer before creating UTXOs (default: false)
    * @returns Promise resolving to the number of UTXOs successfully created
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Insufficient funds for UTXO creation
+   *   - Invalid fee rate
+   *   - Sync operation fails (if skipSync is false)
    */
   async createUtxos(
     upTo: boolean,
@@ -263,6 +298,12 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param skipSync - If true, skips syncing with the indexer before creating UTXOs (default: false)
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Insufficient funds for UTXO creation
+   *   - Invalid fee rate
+   *   - Sync operation fails (if skipSync is false)
    */
   async createUtxosBegin(
     upTo: boolean,
@@ -288,6 +329,12 @@ export class Wallet {
    * @param signedPsbt - The PSBT string that has been signed externally
    * @param skipSync - If true, skips syncing with the indexer after processing (default: false)
    * @returns Promise resolving to the number of UTXOs successfully created
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid or improperly signed PSBT
+   *   - Transaction broadcast fails
+   *   - Sync operation fails (if skipSync is false)
    */
   async createUtxosEnd(
     signedPsbt: string,
@@ -306,6 +353,9 @@ export class Wallet {
    * @param batchTransferIdx - Optional specific batch transfer index to delete (null deletes all failed transfers)
    * @param noAssetOnly - If true, only deletes transfers without associated asset IDs
    * @returns Promise resolving to true if any transfers were deleted, false otherwise
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Database operation fails
    */
   async deleteTransfers(
     batchTransferIdx: number | null,
@@ -328,6 +378,11 @@ export class Wallet {
    * @param noAssetOnly - If true, only affects transfers without associated asset IDs
    * @param skipSync - If true, skips syncing with the indexer before failing transfers (default: false)
    * @returns Promise resolving to true if any transfers were marked as failed, false otherwise
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Sync operation fails (if skipSync is false)
+   *   - Database operation fails
    */
   async failTransfers(
     batchTransferIdx: number | null,
@@ -351,6 +406,12 @@ export class Wallet {
    * @param destroyAssets - If true, RGB assets are destroyed; if false, they are transferred if possible
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @returns Promise resolving to the transaction ID of the drain transaction
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid Bitcoin address
+   *   - Insufficient funds
+   *   - Invalid fee rate
    */
   async drainTo(
     address: string,
@@ -374,6 +435,12 @@ export class Wallet {
    * @param destroyAssets - If true, RGB assets are destroyed; if false, they are transferred if possible
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid Bitcoin address
+   *   - Insufficient funds
+   *   - Invalid fee rate
    */
   async drainToBegin(
     address: string,
@@ -394,6 +461,11 @@ export class Wallet {
    * This method should be called after drainToBegin and external signing.
    * @param signedPsbt - The PSBT string that has been signed externally
    * @returns Promise resolving to the transaction ID of the drain transaction
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid or improperly signed PSBT
+   *   - Transaction broadcast fails
    */
   async drainToEnd(signedPsbt: string): Promise<string> {
     await this.ensureInitialized();
@@ -405,6 +477,10 @@ export class Wallet {
    * This completes the transaction by combining all signatures and preparing it for broadcast.
    * @param signedPsbt - The PSBT string that has been signed (may be partially signed)
    * @returns Promise resolving to the finalized PSBT string ready for broadcast
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid or improperly formatted PSBT
+   *   - Insufficient signatures
    */
   async finalizePsbt(signedPsbt: string): Promise<string> {
     await this.ensureInitialized();
@@ -416,6 +492,10 @@ export class Wallet {
    * This method signs all inputs that the wallet can sign and returns the signed PSBT.
    * @param unsignedPsbt - The unsigned PSBT string to sign
    * @returns Promise resolving to the signed PSBT string
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid or improperly formatted PSBT
+   *   - The wallet cannot sign the required inputs
    */
   async signPsbt(unsignedPsbt: string): Promise<string> {
     await this.ensureInitialized();
@@ -426,6 +506,9 @@ export class Wallet {
    * Generates and returns a new Bitcoin address from the vanilla wallet.
    * Each call returns the next address in the derivation sequence.
    * @returns Promise resolving to a new Bitcoin address string
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Address generation fails
    */
   async getAddress(): Promise<string> {
     await this.ensureInitialized();
@@ -437,6 +520,10 @@ export class Wallet {
    * Returns settled, future, and spendable balances for the asset.
    * @param assetId - The RGB asset identifier to query balance for
    * @returns Promise resolving to Balance containing settled, future, and spendable amounts
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset ID
+   *   - Asset not found in wallet
    */
   async getAssetBalance(assetId: string): Promise<Interfaces.Balance> {
     await this.ensureInitialized();
@@ -448,6 +535,10 @@ export class Wallet {
    * Includes information such as supply, precision, schema type, token data (for UDA), and more.
    * @param assetId - The RGB asset identifier to retrieve metadata for
    * @returns Promise resolving to AssetMetadata containing all asset information
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset ID
+   *   - Asset not found in wallet
    */
   async getAssetMetadata(assetId: string): Promise<Interfaces.AssetMetadata> {
     await this.ensureInitialized();
@@ -458,6 +549,10 @@ export class Wallet {
    * Estimates the fee rate required for a transaction to be confirmed within a target number of blocks.
    * @param blocks - The target number of blocks for confirmation
    * @returns Promise resolving to the estimated fee rate in sat/vbyte
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Fee estimation service unavailable
    */
   async getFeeEstimation(blocks: number): Promise<number> {
     await this.ensureInitialized();
@@ -468,6 +563,9 @@ export class Wallet {
    * Returns the file system path to the wallet's media directory.
    * This directory stores media files associated with RGB assets (e.g., images for UDA tokens).
    * @returns Promise resolving to the absolute path of the media directory
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Media directory path cannot be determined
    */
   async getMediaDir(): Promise<string> {
     await this.ensureInitialized();
@@ -478,6 +576,9 @@ export class Wallet {
    * Retrieves the wallet configuration and metadata.
    * Returns information such as network, supported schemas, xPubs, and wallet directory.
    * @returns Promise resolving to WalletData containing all wallet configuration
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Wallet data cannot be retrieved
    */
   async getWalletData(): Promise<Interfaces.WalletData> {
     await this.ensureInitialized();
@@ -488,6 +589,9 @@ export class Wallet {
    * Returns the file system path to the wallet's data directory.
    * This directory contains all wallet files including the database and media files.
    * @returns Promise resolving to the absolute path of the wallet directory
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Wallet directory path cannot be determined
    */
   async getWalletDir(): Promise<string> {
     await this.ensureInitialized();
@@ -503,6 +607,14 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @returns Promise resolving to OperationResult containing the transaction ID and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid asset ID
+   *   - Asset does not support inflation
+   *   - Insufficient inflation rights
+   *   - Insufficient funds for fees
+   *   - Invalid fee rate
    */
   async inflate(
     assetId: string,
@@ -529,6 +641,14 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid asset ID
+   *   - Asset does not support inflation
+   *   - Insufficient inflation rights
+   *   - Insufficient funds for fees
+   *   - Invalid fee rate
    */
   async inflateBegin(
     assetId: string,
@@ -551,6 +671,11 @@ export class Wallet {
    * This method should be called after inflateBegin and external signing.
    * @param signedPsbt - The PSBT string that has been signed externally
    * @returns Promise resolving to OperationResult containing the transaction ID and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid or improperly signed PSBT
+   *   - Transaction broadcast fails
    */
   async inflateEnd(signedPsbt: string): Promise<Interfaces.OperationResult> {
     await this.ensureInitialized();
@@ -567,6 +692,11 @@ export class Wallet {
    * @param amounts - Array of initial amounts to issue (each allocated to a separate UTXO)
    * @param filePath - Optional path to a media file to associate with the asset
    * @returns Promise resolving to AssetCfa containing the asset ID and details
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset parameters (name, precision, amounts)
+   *   - Media file not found or invalid (if filePath provided)
+   *   - Insufficient UTXOs for allocation
    */
   async issueAssetCfa(
     name: string,
@@ -600,6 +730,12 @@ export class Wallet {
    * @param replaceRightsNum - Number of replace rights to create (can be 0)
    * @param rejectListUrl - Optional URL to a reject list for the asset
    * @returns Promise resolving to AssetIfa containing the asset ID and details
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset parameters (ticker, name, precision, amounts)
+   *   - Invalid inflation amounts or replace rights configuration
+   *   - Invalid reject list URL (if provided)
+   *   - Insufficient UTXOs for allocation
    */
   async issueAssetIfa(
     ticker: string,
@@ -632,6 +768,10 @@ export class Wallet {
    * @param precision - The decimal precision (divisibility) of the asset (0-18)
    * @param amounts - Array of initial amounts to issue (each allocated to a separate UTXO)
    * @returns Promise resolving to AssetNia containing the asset ID and details
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset parameters (ticker, name, precision, amounts)
+   *   - Insufficient UTXOs for allocation
    */
   async issueAssetNia(
     ticker: string,
@@ -660,6 +800,13 @@ export class Wallet {
    * @param mediaFilePath - Optional path to the primary media file for the asset
    * @param attachmentsFilePaths - Array of paths to additional attachment files (max 20)
    * @returns Promise resolving to AssetUda containing the asset ID and details
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset parameters (ticker, name, precision)
+   *   - Media file not found or invalid (if mediaFilePath provided)
+   *   - Attachment files not found or invalid (if attachmentsFilePaths provided)
+   *   - Too many attachment files (max 20)
+   *   - Insufficient UTXOs for allocation
    */
   async issueAssetUda(
     ticker: string,
@@ -687,6 +834,10 @@ export class Wallet {
    * all assets are returned. Otherwise, only assets matching the provided schemas are returned.
    * @param filterAssetSchemas - Array of asset schemas to filter by (empty array returns all schemas)
    * @returns Promise resolving to Assets object containing arrays of assets grouped by schema
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid schema filter values
+   *   - Database query fails
    */
   async listAssets(
     filterAssetSchemas: Interfaces.AssetSchema[]
@@ -700,6 +851,10 @@ export class Wallet {
    * Includes transactions created for RGB operations (sends, UTXO creation, drains) as well as regular Bitcoin transactions.
    * @param skipSync - If true, skips syncing with the indexer before listing transactions (default: false)
    * @returns Promise resolving to an array of Transaction objects
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Sync operation fails (if skipSync is false)
+   *   - Database query fails
    */
   async listTransactions(
     skipSync: boolean = false
@@ -713,6 +868,10 @@ export class Wallet {
    * Returns user-driven transfers including incoming, outgoing, issuance, and inflation transfers.
    * @param assetId - Optional asset ID to filter transfers for a specific asset (null returns all transfers)
    * @returns Promise resolving to an array of Transfer objects
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Invalid asset ID (if provided)
+   *   - Database query fails
    */
   async listTransfers(assetId: string | null): Promise<Interfaces.Transfer[]> {
     await this.ensureInitialized();
@@ -725,6 +884,10 @@ export class Wallet {
    * @param settledOnly - If true, only includes settled RGB allocations (default: false includes all)
    * @param skipSync - If true, skips syncing with the indexer before listing unspents (default: false)
    * @returns Promise resolving to an array of Unspent objects
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - Sync operation fails (if skipSync is false)
+   *   - Database query fails
    */
   async listUnspents(
     settledOnly: boolean,
@@ -742,6 +905,12 @@ export class Wallet {
    * @param filter - Array of RefreshFilter values to control which transfers are refreshed
    * @param skipSync - If true, skips syncing with the indexer before refreshing (default: false)
    * @returns Promise resolving to a record mapping transfer IDs to RefreshedTransfer objects
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid filter parameters
+   *   - Transport endpoint connection fails
+   *   - Sync operation fails (if skipSync is false)
    */
   async refresh(
     assetId: string | null,
@@ -763,6 +932,14 @@ export class Wallet {
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @param skipSync - If true, skips syncing with the indexer before sending (default: false)
    * @returns Promise resolving to OperationResult containing the transaction ID and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid recipient data
+   *   - Insufficient asset balance
+   *   - Insufficient funds for fees
+   *   - Invalid fee rate
+   *   - Sync operation fails (if skipSync is false)
    */
   async send(
     recipientMap: Record<string, Interfaces.Recipient[]>,
@@ -791,6 +968,13 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid recipient data
+   *   - Insufficient asset balance
+   *   - Insufficient funds for fees
+   *   - Invalid fee rate
    */
   async sendBegin(
     recipientMap: Record<string, Interfaces.Recipient[]>,
@@ -814,6 +998,12 @@ export class Wallet {
    * @param signedPsbt - The PSBT string that has been signed externally
    * @param skipSync - If true, skips syncing with the indexer after processing (default: false)
    * @returns Promise resolving to OperationResult containing the transaction ID and batch transfer index
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid or improperly signed PSBT
+   *   - Transaction broadcast fails
+   *   - Sync operation fails (if skipSync is false)
    */
   async sendEnd(
     signedPsbt: string,
@@ -831,6 +1021,13 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param skipSync - If true, skips syncing with the indexer before sending (default: false)
    * @returns Promise resolving to the transaction ID of the Bitcoin transaction
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid Bitcoin address
+   *   - Insufficient balance
+   *   - Invalid fee rate
+   *   - Sync operation fails (if skipSync is false)
    */
   async sendBtc(
     address: string,
@@ -857,6 +1054,13 @@ export class Wallet {
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param skipSync - If true, skips syncing with the indexer before creating the PSBT (default: false)
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid Bitcoin address
+   *   - Insufficient balance
+   *   - Invalid fee rate
+   *   - Sync operation fails (if skipSync is false)
    */
   async sendBtcBegin(
     address: string,
@@ -880,6 +1084,12 @@ export class Wallet {
    * @param signedPsbt - The PSBT string that has been signed externally
    * @param skipSync - If true, skips syncing with the indexer after processing (default: false)
    * @returns Promise resolving to the transaction ID of the Bitcoin transaction
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Invalid or improperly signed PSBT
+   *   - Transaction broadcast fails
+   *   - Sync operation fails (if skipSync is false)
    */
   async sendBtcEnd(
     signedPsbt: string,
@@ -895,6 +1105,11 @@ export class Wallet {
    * transaction confirmations, and RGB transfer states. This method requires
    * the wallet to be online (goOnline must be called first).
    * @returns Promise that resolves when synchronization is complete
+   * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+   *   - The wallet is not found
+   *   - The wallet is not online
+   *   - Indexer connection fails
+   *   - Network connectivity issues occur
    */
   async sync(): Promise<void> {
     await this.ensureInitialized();

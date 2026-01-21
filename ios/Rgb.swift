@@ -4,6 +4,51 @@ import Foundation
 @objc(RgbSwiftHelper)
 public class RgbSwiftHelper: NSObject {
   
+  private static func getErrorClassName(_ error: Error) -> String {
+    if let rgbError = error as? RgbLibError {
+      let errorString = String(reflecting: rgbError)
+      
+      if let rgbLibErrorRange = errorString.range(of: "RgbLibError.") {
+        let afterRgbLibError = String(errorString[rgbLibErrorRange.upperBound...])
+        if let parenIndex = afterRgbLibError.firstIndex(of: "(") {
+          return String(afterRgbLibError[..<parenIndex])
+        }
+        return afterRgbLibError
+      }
+      if let parenIndex = errorString.firstIndex(of: "(") {
+        let beforeParen = String(errorString[..<parenIndex])
+        if let lastDotIndex = beforeParen.lastIndex(of: ".") {
+          return String(beforeParen[beforeParen.index(after: lastDotIndex)...])
+        }
+      }
+    }
+    
+    let errorType = String(describing: type(of: error))
+    if let dotIndex = errorType.lastIndex(of: ".") {
+      return String(errorType[errorType.index(after: dotIndex)...])
+    }
+    return errorType
+  }
+  private static func parseErrorMessage(_ error: Error) -> String {
+    let errorString = String(describing: error)
+    
+    if let detailsRange = errorString.range(of: "details: \"") {
+      let afterDetails = String(errorString[detailsRange.upperBound...])
+      if let endQuote = afterDetails.firstIndex(of: "\"") {
+        return String(afterDetails[..<endQuote])
+      }
+    }
+    
+    if let detailsRange = errorString.range(of: "(details: \"") {
+      let afterDetails = String(errorString[detailsRange.upperBound...])
+      if let endQuote = afterDetails.firstIndex(of: "\"") {
+        return String(afterDetails[..<endQuote])
+      }
+    }
+    
+    return error.localizedDescription
+  }
+  
   private static func getNetwork(_ network: String) -> BitcoinNetwork {
     switch network.uppercased() {
     case "MAINNET":
@@ -77,8 +122,11 @@ public class RgbSwiftHelper: NSObject {
         "masterFingerprint": keys.masterFingerprint,
       ] as NSDictionary
     } catch {
-      let errorData = ["error": error.localizedDescription]
-      return errorData as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -161,7 +209,11 @@ public class RgbSwiftHelper: NSObject {
       let walletId = store.create(wallet: wallet)
       return ["walletId": walletId] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -183,7 +235,11 @@ public class RgbSwiftHelper: NSObject {
       WalletStore.shared.setOnline(id: walletId.intValue, online: online)
       return [:] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -219,7 +275,11 @@ public class RgbSwiftHelper: NSObject {
         "colored": colored
       ] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -449,7 +509,11 @@ public class RgbSwiftHelper: NSObject {
       try session.wallet.backup(backupPath: backupPath, password: password)
       return [:] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -463,7 +527,11 @@ public class RgbSwiftHelper: NSObject {
       let hasBackup = try session.wallet.backupInfo()
       return ["hasBackup": NSNumber(value: hasBackup)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -499,7 +567,11 @@ public class RgbSwiftHelper: NSObject {
       
       return receiveDataToDict(receiveData)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -531,7 +603,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["count": NSNumber(value: count)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -563,7 +639,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["psbt": psbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -585,7 +665,11 @@ public class RgbSwiftHelper: NSObject {
       let count = try session.wallet.createUtxosEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
       return ["count": NSNumber(value: count)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -606,7 +690,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["deleted": NSNumber(value: deleted)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -634,7 +722,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["txid": txid] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -662,7 +754,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["psbt": psbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -683,7 +779,11 @@ public class RgbSwiftHelper: NSObject {
       let txid = try session.wallet.drainToEnd(online: online, signedPsbt: signedPsbt)
       return ["txid": txid] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -711,7 +811,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["failed": NSNumber(value: failed)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -725,7 +829,11 @@ public class RgbSwiftHelper: NSObject {
       let finalizedPsbt = try session.wallet.finalizePsbt(signedPsbt: signedPsbt)
       return ["psbt": finalizedPsbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -739,7 +847,11 @@ public class RgbSwiftHelper: NSObject {
       let address = try session.wallet.getAddress()
       return ["address": address] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -753,7 +865,11 @@ public class RgbSwiftHelper: NSObject {
       let balance = try session.wallet.getAssetBalance(assetId: assetId)
       return balanceToDict(balance)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -782,7 +898,11 @@ public class RgbSwiftHelper: NSObject {
       
       return dict as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -800,7 +920,11 @@ public class RgbSwiftHelper: NSObject {
       let feeRate = try session.wallet.getFeeEstimation(online: online, blocks: blocks.uint16Value)
       return ["feeRate": NSNumber(value: feeRate)] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -911,7 +1035,11 @@ public class RgbSwiftHelper: NSObject {
       
       return operationResultToDict(result)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -949,7 +1077,11 @@ public class RgbSwiftHelper: NSObject {
       
       return ["psbt": psbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -967,7 +1099,11 @@ public class RgbSwiftHelper: NSObject {
       let result = try session.wallet.inflateEnd(online: online, signedPsbt: signedPsbt)
       return operationResultToDict(result)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1002,7 +1138,11 @@ public class RgbSwiftHelper: NSObject {
       
       return assetCfaToDict(asset)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1048,7 +1188,11 @@ public class RgbSwiftHelper: NSObject {
       
       return assetIfaToDict(asset)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1081,7 +1225,11 @@ public class RgbSwiftHelper: NSObject {
       
       return assetNiaToDict(asset)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1118,7 +1266,11 @@ public class RgbSwiftHelper: NSObject {
       
       return assetUdaToDict(asset)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1165,7 +1317,11 @@ public class RgbSwiftHelper: NSObject {
         "ifa": ifaArray
       ] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1205,7 +1361,11 @@ public class RgbSwiftHelper: NSObject {
       
       return ["transactions": transactionsArray] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1280,7 +1440,11 @@ public class RgbSwiftHelper: NSObject {
       
       return ["transfers": transfersArray] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1312,7 +1476,11 @@ public class RgbSwiftHelper: NSObject {
       
       return ["unspents": unspentsArray] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1362,7 +1530,11 @@ public class RgbSwiftHelper: NSObject {
       
       return result as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1408,7 +1580,11 @@ public class RgbSwiftHelper: NSObject {
       
       return operationResultToDict(result)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1452,7 +1628,11 @@ public class RgbSwiftHelper: NSObject {
       
       return ["psbt": psbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1482,7 +1662,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["txid": txid] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1512,7 +1696,11 @@ public class RgbSwiftHelper: NSObject {
       )
       return ["psbt": psbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1534,7 +1722,11 @@ public class RgbSwiftHelper: NSObject {
       let txid = try session.wallet.sendBtcEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
       return ["txid": txid] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1556,7 +1748,11 @@ public class RgbSwiftHelper: NSObject {
       let result = try session.wallet.sendEnd(online: online, signedPsbt: signedPsbt, skipSync: skipSync.boolValue)
       return operationResultToDict(result)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1570,7 +1766,11 @@ public class RgbSwiftHelper: NSObject {
       let signedPsbt = try session.wallet.signPsbt(unsignedPsbt: unsignedPsbt)
       return ["psbt": signedPsbt] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1588,7 +1788,11 @@ public class RgbSwiftHelper: NSObject {
       try session.wallet.sync(online: online)
       return [:] as NSDictionary
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
   
@@ -1624,7 +1828,11 @@ public class RgbSwiftHelper: NSObject {
       
       return receiveDataToDict(receiveData)
     } catch {
-      return ["error": error.localizedDescription] as NSDictionary
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
     }
   }
 }
