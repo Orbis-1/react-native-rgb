@@ -1,4 +1,5 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
+import type { InvoiceData } from './Interfaces';
 
 export interface Spec extends TurboModule {
   generateKeys(
@@ -623,6 +624,7 @@ export interface Spec extends TurboModule {
     expirationTimestamp: number | null;
     batchTransferIdx: number;
   }>;
+  decodeInvoice(invoice: string): Promise<InvoiceData>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('Rgb');

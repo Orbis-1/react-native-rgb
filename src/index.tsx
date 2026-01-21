@@ -38,3 +38,9 @@ export async function restoreKeys(
 ): Promise<Interfaces.Keys> {
   return Rgb.restoreKeys(bitcoinNetwork, mnemonic);
 }
+
+export async function decodeInvoice(
+  invoice: string
+): Promise<Interfaces.InvoiceData> {
+  return Rgb.decodeInvoice(invoice) as Promise<Interfaces.InvoiceData>;
+}

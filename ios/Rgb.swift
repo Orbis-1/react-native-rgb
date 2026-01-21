@@ -1835,4 +1835,82 @@ public class RgbSwiftHelper: NSObject {
       return errorData
     }
   }
+  
+  private static func assignmentToDict(_ assignment: Assignment) -> NSDictionary {
+    var assignmentDict: [String: Any] = [:]
+    switch assignment {
+    case .fungible(let amount):
+      assignmentDict["type"] = "FUNGIBLE"
+      assignmentDict["amount"] = NSNumber(value: amount)
+    case .nonFungible:
+      assignmentDict["type"] = "NON_FUNGIBLE"
+    case .inflationRight(let amount):
+      assignmentDict["type"] = "INFLATION_RIGHT"
+      assignmentDict["amount"] = NSNumber(value: amount)
+    case .replaceRight:
+      assignmentDict["type"] = "REPLACE_RIGHT"
+    case .any:
+      assignmentDict["type"] = "ANY"
+    }
+    return assignmentDict as NSDictionary
+  }
+  
+  private static func assetSchemaToString(_ schema: AssetSchema?) -> String? {
+    guard let schema = schema else { return nil }
+    switch schema {
+    case .nia: return "NIA"
+    case .uda: return "UDA"
+    case .cfa: return "CFA"
+    case .ifa: return "IFA"
+    }
+  }
+  
+  private static func networkToString(_ network: BitcoinNetwork) -> String {
+    switch network {
+    case .mainnet: return "MAINNET"
+    case .testnet: return "TESTNET"
+    case .testnet4: return "TESTNET4"
+    case .regtest: return "REGTEST"
+    case .signet: return "SIGNET"
+    }
+  }
+  
+  @objc(_decodeInvoice:)
+  public static func _decodeInvoice(_ invoice: String) -> NSDictionary {
+    do {
+      let invoiceData = try Invoice(invoiceString: invoice).invoiceData()
+      
+      var dict: [String: Any] = [
+        "invoice": invoice,
+        "recipientId": invoiceData.recipientId,
+        "assignment": assignmentToDict(invoiceData.assignment),
+        "network": networkToString(invoiceData.network),
+        "transportEndpoints": invoiceData.transportEndpoints
+      ]
+      
+      if let assetSchema = assetSchemaToString(invoiceData.assetSchema) {
+        dict["assetSchema"] = assetSchema
+      }
+      
+      if let assetId = invoiceData.assetId {
+        dict["assetId"] = assetId
+      }
+      
+      if let assignmentName = invoiceData.assignmentName {
+        dict["assignmentName"] = assignmentName
+      }
+      
+      if let expirationTimestamp = invoiceData.expirationTimestamp {
+        dict["expirationTimestamp"] = NSNumber(value: expirationTimestamp)
+      }
+      
+      return dict as NSDictionary
+    } catch {
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
+    }
+  }
 }

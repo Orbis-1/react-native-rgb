@@ -1698,6 +1698,34 @@ minConfirmations:(NSNumber *)minConfirmations
     });
 }
 
+- (void)decodeInvoice:(NSString *)invoice
+              resolve:(RCTPromiseResolveBlock)resolve
+               reject:(RCTPromiseRejectBlock)reject
+{
+    __weak Rgb *weakSelf = self;
+    RCTPromiseResolveBlock strongResolve = resolve;
+    RCTPromiseRejectBlock strongReject = reject;
+    NSString *strongInvoice = [invoice copy];
+    
+    EXEC_ASYNC({
+        NSDictionary *result = [RgbSwiftHelper _decodeInvoice:strongInvoice];
+        NSString *errorMessage = result[@"error"];
+        if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (strongReject) {
+                    strongReject(errorCode, errorMessage, nil);
+                }
+            });
+        } else {
+            __strong Rgb *strongSelf = weakSelf;
+            if (strongSelf && strongResolve) {
+                [strongSelf resolvePromise:strongResolve withResult:result];
+            }
+        }
+    });
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {

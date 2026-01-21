@@ -153,6 +153,18 @@ export type ReceiveData = {
   batchTransferIdx: number;
 };
 
+export type InvoiceData = {
+  invoice: string;
+  recipientId: string;
+  assetSchema: AssetSchema | null;
+  assetId: string | null;
+  assignment: Assignment;
+  assignmentName: string | null;
+  network: BitcoinNetwork;
+  expirationTimestamp: number | null;
+  transportEndpoints: string[];
+};
+
 export type Transaction = {
   transactionType: 'RGB_SEND' | 'DRAIN' | 'CREATE_UTXOS' | 'USER';
   txid: string;

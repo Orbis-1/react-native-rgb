@@ -27,6 +27,7 @@ import org.rgbtools.restoreKeys
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
 import org.rgbtools.Token
+import org.rgbtools.Invoice
 
 @ReactModule(name = RgbModule.NAME)
 class RgbModule(reactContext: ReactApplicationContext) :
@@ -1915,6 +1916,39 @@ class RgbModule(reactContext: ReactApplicationContext) :
         }
       } catch (e: Exception) {
         Log.e(TAG, "witnessReceive error: ${e.message}", e)
+        withContext(Dispatchers.Main) {
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
+        }
+      }
+    }
+  }
+
+  override fun decodeInvoice(invoice: String, promise: Promise) {
+    coroutineScope.launch(Dispatchers.IO) {
+      try {
+        val invoiceData = Invoice(invoiceString = invoice).invoiceData()
+        val map = Arguments.createMap()
+        map.putString("invoice", invoice)
+        map.putString("recipientId", invoiceData.recipientId)
+        map.putString("assetSchema", invoiceData.assetSchema?.toString())
+        map.putString("assetId", invoiceData.assetId)
+        map.putString("assignment", invoiceData.assignment.toString())
+        map.putString("assignmentName", invoiceData.assignmentName)
+        map.putString("network", invoiceData.network.toString())
+        val transportEndpointsStrings = invoiceData.transportEndpoints.map { it }
+        map.putString("transportEndpoints", transportEndpointsStrings.joinToString(","))
+
+        invoiceData.expirationTimestamp?.let {
+          map.putDouble("expirationTimestamp", it.toDouble())
+        } ?: run {
+          map.putNull("expirationTimestamp")
+        }
+
+        withContext(Dispatchers.Main) {
+          promise.resolve(map)
+        }
+      } catch (e: Exception) {
+        Log.e(TAG, "decodeInvoice error: ${e.message}", e)
         withContext(Dispatchers.Main) {
           promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
