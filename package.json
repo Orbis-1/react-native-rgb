@@ -1,6 +1,6 @@
 {
   "name": "react-native-rgb",
-  "version": "0.3.0",
+  "version": "0.1.0",
   "description": "React Native library for Bitcoin RGB Protocol",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -42,7 +42,8 @@
     "test": "jest",
     "release": "release-it --only-version",
     "codegen": "mkdir -p android/build/generated/source/codegen && node node_modules/@react-native/codegen/lib/cli/combine/combine-js-to-schema-cli.js android/build/generated/source/codegen/schema.json src/NativeRgb.ts && node node_modules/@react-native/codegen/lib/cli/generators/generate-all.js android/build/generated/source/codegen/schema.json RgbSpec android/build/generated/source/codegen com.rgb",
-    "prettier": "prettier --write \"**/*.{js,ts,tsx}\""
+    "prettier": "prettier --write \"**/*.{js,ts,tsx}\"",
+    "build:watch": "tsc -w"
   },
   "keywords": [
     "react-native",
