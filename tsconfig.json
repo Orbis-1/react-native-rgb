@@ -2,7 +2,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "rn-rgb": ["./src/index"]
+      "react-native-rgb": ["./src/index"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

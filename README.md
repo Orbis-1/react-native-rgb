@@ -1,4 +1,4 @@
-# rn-rgb
+# react-native-rgb
 
 A React Native Turbo Module for the Bitcoin RGB Protocol. This library provides a high-level TypeScript API to manage RGB assets, keys, and wallets. It wraps the native [rgb-lib-swift](https://github.com/RGB-Tools/rgb-lib-swift) and [rgb-lib-kotlin](https://github.com/RGB-Tools/rgb-lib-kotlin) libraries.
 
@@ -21,7 +21,7 @@ A React Native Turbo Module for the Bitcoin RGB Protocol. This library provides 
 ## Installation
 
 ```bash
-yarn add rn-rgb
+yarn add react-native-rgb
 ```
 
 ### iOS Setup
@@ -48,14 +48,14 @@ allprojects {
 
 ### 1. Setup Keys
 ```typescript
-import { generateKeys, BitcoinNetwork } from 'rn-rgb';
+import { generateKeys, BitcoinNetwork } from 'react-native-rgb';
 
 const keys = await generateKeys(BitcoinNetwork.TESTNET4);
 ```
 
 ### 2. Initialize Wallet
 ```typescript
-import { Wallet } from 'rn-rgb';
+import { Wallet } from 'react-native-rgb';
 
 const wallet = new Wallet(keys, { network: BitcoinNetwork.TESTNET4 });
 ```
@@ -79,7 +79,7 @@ The library uses structured error handling with error codes for better error man
 ### Using RgbError
 
 ```typescript
-import { Wallet, RgbError, RgbErrorCode } from 'rn-rgb';
+import { Wallet, RgbError, RgbErrorCode } from 'react-native-rgb';
 
 try {
   await wallet.goOnline('ssl://indexer.example.com:50053');
