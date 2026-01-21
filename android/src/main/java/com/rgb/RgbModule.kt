@@ -340,6 +340,37 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return Recipient(recipientId, witnessData, assignment, transportEndpoints)
   }
 
+  private fun assignmentToMap(assignment: Assignment): WritableMap {
+    val map = Arguments.createMap()
+    when (assignment) {
+      is Assignment.Fungible -> {
+        map.putString("type", "FUNGIBLE")
+        map.putDouble("amount", assignment.amount.toDouble())
+      }
+      is Assignment.NonFungible -> {
+        map.putString("type", "NON_FUNGIBLE")
+      }
+      is Assignment.InflationRight -> {
+        map.putString("type", "INFLATION_RIGHT")
+        map.putDouble("amount", assignment.amount.toDouble())
+      }
+      is Assignment.ReplaceRight -> {
+        map.putString("type", "REPLACE_RIGHT")
+      }
+      is Assignment.Any -> {
+        map.putString("type", "ANY")
+      }
+    }
+    return map
+  }
+
+  private fun outpointToMap(outpoint: org.rgbtools.Outpoint): WritableMap {
+    val map = Arguments.createMap()
+    map.putString("txid", outpoint.txid)
+    map.putDouble("vout", outpoint.vout.toDouble())
+    return map
+  }
+
   private fun balanceToMap(balance: org.rgbtools.Balance): WritableMap {
     val map = Arguments.createMap()
     map.putDouble("settled", balance.settled.toDouble())
@@ -397,6 +428,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     map.putString("assetId", asset.assetId)
     map.putString("ticker", asset.ticker)
     map.putString("name", asset.name)
+    asset.details?.let { map.putString("details", it) }
     map.putInt("precision", asset.precision.toInt())
     map.putDouble("issuedSupply", asset.issuedSupply.toDouble())
     map.putDouble("timestamp", asset.timestamp.toDouble())
@@ -1458,7 +1490,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
 
         transfers.forEach { transfer ->
           val transferMap = Arguments.createMap()
-          transferMap.putInt("transferIdx", transfer.idx)
+          transferMap.putInt("idx", transfer.idx)
           transferMap.putInt("batchTransferIdx", transfer.batchTransferIdx)
           transferMap.putDouble("createdAt", transfer.createdAt.toDouble())
           transferMap.putDouble("updatedAt", transfer.updatedAt.toDouble())
@@ -1482,23 +1514,38 @@ class RgbModule(reactContext: ReactApplicationContext) :
 
           transfer.txid?.let { transferMap.putString("txid", it) }
           transfer.recipientId?.let { transferMap.putString("recipientId", it) }
-          transfer.receiveUtxo?.let {
-            transferMap.putString("receiveUtxoTxid", it.txid)
-            transferMap.putDouble("receiveUtxoVout", it.vout.toDouble())
-          }
-          transfer.changeUtxo?.let {
-            transferMap.putString("changeUtxoTxid", it.txid)
-            transferMap.putDouble("changeUtxoVout", it.vout.toDouble())
-          }
           transfer.expiration?.let { transferMap.putDouble("expiration", it.toDouble()) }
-
-          val transportEndpointsStrings = transfer.transportEndpoints.map { it.endpoint }
-          transferMap.putString("transportEndpoints", transportEndpointsStrings.joinToString(","))
+          
+          transfer.requestedAssignment?.let { 
+            transferMap.putMap("requestedAssignment", assignmentToMap(it))
+          }
+          
+          val assignmentsArray = Arguments.createArray()
+          transfer.assignments.forEach { assignment ->
+            assignmentsArray.pushMap(assignmentToMap(assignment))
+          }
+          transferMap.putArray("assignments", assignmentsArray)
+          
+          transfer.receiveUtxo?.let { 
+            transferMap.putMap("receiveUtxo", outpointToMap(it))
+          }
+          
+          transfer.changeUtxo?.let { 
+            transferMap.putMap("changeUtxo", outpointToMap(it))
+          }
+          
+          val transportEndpointsMap = Arguments.createArray()
+          transfer.transportEndpoints.forEach {
+            val endpoint = Arguments.createMap()
+            endpoint.putString("endpoint", it.endpoint)
+            endpoint.putBoolean("used", it.used)
+            endpoint.putString("transportType", it.transportType.toString())
+            transportEndpointsMap.pushMap(endpoint)
+          }
+          transferMap.putArray("transportEndpoints", transportEndpointsMap)
 
           transfer.invoiceString?.let { transferMap.putString("invoiceString", it) }
           transfer.consignmentPath?.let { transferMap.putString("consignmentPath", it) }
-
-          transferMap.putInt("assignmentsCount", transfer.assignments.size)
 
           transfersArray.pushMap(transferMap)
         }
@@ -1534,14 +1581,26 @@ class RgbModule(reactContext: ReactApplicationContext) :
         unspents.forEach { unspent ->
           val unspentMap = Arguments.createMap()
           val utxoMap = Arguments.createMap()
-          utxoMap.putString("txid", unspent.utxo.outpoint.txid)
-          utxoMap.putDouble("vout", unspent.utxo.outpoint.vout.toDouble())
+          val outpointMap = Arguments.createMap()
+          outpointMap.putString("txid", unspent.utxo.outpoint.txid)
+          outpointMap.putDouble("vout", unspent.utxo.outpoint.vout.toDouble())
+          utxoMap.putMap("outpoint", outpointMap)
           utxoMap.putDouble("btcAmount", unspent.utxo.btcAmount.toDouble())
           utxoMap.putBoolean("colorable", unspent.utxo.colorable)
           utxoMap.putBoolean("exists", unspent.utxo.exists)
           unspentMap.putMap("utxo", utxoMap)
           unspentMap.putDouble("pendingBlinded", unspent.pendingBlinded.toDouble())
-          unspentMap.putDouble("rgbAllocationsCount", unspent.rgbAllocations.size.toDouble())
+          
+          val rgbAllocationsArray = Arguments.createArray()
+          unspent.rgbAllocations.forEach { allocation ->
+            val allocationMap = Arguments.createMap()
+            allocation.assetId?.let { allocationMap.putString("assetId", it) }
+            allocationMap.putMap("assignment", assignmentToMap(allocation.assignment))
+            allocationMap.putBoolean("settled", allocation.settled)
+            rgbAllocationsArray.pushMap(allocationMap)
+          }
+          unspentMap.putArray("rgbAllocations", rgbAllocationsArray)
+          
           unspentsArray.pushMap(unspentMap)
         }
 

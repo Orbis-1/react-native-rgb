@@ -138,13 +138,8 @@
         return;
     }
     
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        @autoreleasepool {
-            @try {
-                NSDictionary *result = nil;
-                @autoreleasepool {
-                    // Call Swift method - it should handle its own threading
-                    result = [RgbSwiftHelper _initializeWallet:strongNetwork
+    EXEC_ASYNC({
+        NSDictionary *result = [RgbSwiftHelper _initializeWallet:strongNetwork
                                             accountXpubVanilla:strongAccountXpubVanilla
                                            accountXpubColored:strongAccountXpubColored
                                                       mnemonic:strongMnemonic
@@ -152,46 +147,37 @@
                                              supportedSchemas:strongSupportedSchemas
                                         maxAllocationsPerUtxo:strongMaxAllocationsPerUtxo
                                               vanillaKeychain:strongVanillaKeychain];
+        
+        if (!result) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (strongReject) {
+                    strongReject(@"INITIALIZE_WALLET_ERROR", @"Swift method returned nil", nil);
                 }
-                
-                if (!result) {
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        if (strongReject) {
-                            strongReject(@"INITIALIZE_WALLET_ERROR", @"Swift method returned nil", nil);
-                        }
-                    });
-                    return;
+            });
+            return;
+        }
+        
+        NSString *errorMessage = result[@"error"];
+        if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"INITIALIZE_WALLET_ERROR";
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (strongReject) {
+                    strongReject(errorCode, errorMessage, nil);
                 }
-                
-                NSString *errorMessage = result[@"error"];
-                if (errorMessage != nil) {
-                    NSString *errorCode = result[@"errorCode"] ?: @"INITIALIZE_WALLET_ERROR";
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        if (strongReject) {
-                            strongReject(errorCode, errorMessage, nil);
-                        }
-                    });
-                } else {
-                    NSNumber *walletId = result[@"walletId"];
-                    if (!walletId) {
-                        dispatch_async(dispatch_get_main_queue(), ^{
-                            if (strongReject) {
-                                strongReject(@"INITIALIZE_WALLET_ERROR", @"walletId not found in result", nil);
-                            }
-                        });
-                        return;
-                    }
-                    __strong Rgb *strongSelf = weakSelf;
-                    if (strongSelf && strongResolve) {
-                        [strongSelf resolvePromise:strongResolve withResult:walletId];
-                    }
-                }
-            } @catch (NSException *exception) {
+            });
+        } else {
+            NSNumber *walletId = result[@"walletId"];
+            if (!walletId) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (strongReject) {
-                        strongReject(@"INITIALIZE_WALLET_ERROR", exception.reason ?: @"Unknown error", nil);
+                        strongReject(@"INITIALIZE_WALLET_ERROR", @"walletId not found in result", nil);
                     }
                 });
+                return;
+            }
+            __strong Rgb *strongSelf = weakSelf;
+            if (strongSelf && strongResolve) {
+                [strongSelf resolvePromise:strongResolve withResult:walletId];
             }
         }
     });

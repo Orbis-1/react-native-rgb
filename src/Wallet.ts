@@ -780,13 +780,13 @@ export class Wallet {
     amounts: number[]
   ): Promise<Interfaces.AssetNia> {
     await this.ensureInitialized();
-    return await Rgb.issueAssetNia(
+    return (await Rgb.issueAssetNia(
       this.getWalletId(),
       ticker,
       name,
       precision,
       amounts
-    );
+    )) as Interfaces.AssetNia;
   }
 
   /**

@@ -167,16 +167,9 @@ public class RgbSwiftHelper: NSObject {
         return ["error": "supportedSchemas must not be empty"] as NSDictionary
       }
       
-      // Ensure AppConstants is initialized - access shared instance safely
+      // Ensure AppConstants is initialized - FileManager operations are thread-safe
       let constants = AppConstants.shared
-      // Ensure initialization happens on main thread if needed
-      if Thread.isMainThread {
-        constants.ensureInitialized()
-      } else {
-        DispatchQueue.main.sync {
-          constants.ensureInitialized()
-        }
-      }
+      constants.ensureInitialized()
       
       guard let rgbDir = constants.rgbDir else {
         return ["error": "RGB directory not initialized. Call AppConstants.initContext() first."] as NSDictionary
@@ -408,7 +401,8 @@ public class RgbSwiftHelper: NSObject {
     if let media = asset.media {
       dict["media"] = [
         "filePath": media.filePath,
-        "mime": media.mime
+        "mime": media.mime,
+        "digest": media.digest
       ] as NSDictionary
     }
     
@@ -436,7 +430,8 @@ public class RgbSwiftHelper: NSObject {
     if let media = asset.media {
       dict["media"] = [
         "filePath": media.filePath,
-        "mime": media.mime
+        "mime": media.mime,
+        "digest": media.digest
       ] as NSDictionary
     }
     
@@ -448,15 +443,30 @@ public class RgbSwiftHelper: NSObject {
   }
   
   private static func assetNiaToDict(_ asset: AssetNia) -> NSDictionary {
-    return [
+    var dict: [String: Any] = [
       "assetId": asset.assetId,
       "ticker": asset.ticker,
       "name": asset.name,
       "precision": NSNumber(value: asset.precision),
+      "issuedSupply": NSNumber(value: asset.issuedSupply),
       "timestamp": NSNumber(value: asset.timestamp),
       "addedAt": NSNumber(value: asset.addedAt),
       "balance": balanceToDict(asset.balance)
-    ] as NSDictionary
+    ]
+    
+    if let details = asset.details {
+      dict["details"] = details
+    }
+    
+    if let media = asset.media {
+      dict["media"] = [
+        "filePath": media.filePath,
+        "mime": media.mime,
+        "digest": media.digest
+      ] as NSDictionary
+    }
+    
+    return dict as NSDictionary
   }
   
   private static func assetUdaToDict(_ asset: AssetUda) -> NSDictionary {
@@ -472,6 +482,45 @@ public class RgbSwiftHelper: NSObject {
     
     if let details = asset.details {
       dict["details"] = details
+    }
+    
+    if let token = asset.token {
+      var tokenDict: [String: Any] = [
+        "index": NSNumber(value: token.index),
+        "embeddedMedia": NSNumber(value: token.embeddedMedia),
+        "reserves": NSNumber(value: token.reserves)
+      ]
+      
+      if let ticker = token.ticker {
+        tokenDict["ticker"] = ticker
+      }
+      if let name = token.name {
+        tokenDict["name"] = name
+      }
+      if let details = token.details {
+        tokenDict["details"] = details
+      }
+      
+      if let media = token.media {
+        tokenDict["media"] = [
+          "filePath": media.filePath,
+          "mime": media.mime,
+          "digest": media.digest
+        ] as NSDictionary
+      }
+      
+      var attachmentsArray: [[String: Any]] = []
+      for (key, media) in token.attachments {
+        attachmentsArray.append([
+          "key": NSNumber(value: key),
+          "filePath": media.filePath,
+          "mime": media.mime,
+          "digest": media.digest
+        ] as [String: Any])
+      }
+      tokenDict["attachments"] = attachmentsArray
+      
+      dict["token"] = tokenDict
     }
         
     return dict as NSDictionary
@@ -1397,20 +1446,13 @@ public class RgbSwiftHelper: NSObject {
         case .failed: statusString = "FAILED"
         }
         
-        var transportEndpointsStrings: [String] = []
-        for endpoint in transfer.transportEndpoints {
-          transportEndpointsStrings.append(endpoint.endpoint)
-        }
-        
         var transferDict: [String: Any] = [
-          "transferIdx": NSNumber(value: transfer.idx),
+          "idx": NSNumber(value: transfer.idx),
           "batchTransferIdx": NSNumber(value: transfer.batchTransferIdx),
           "createdAt": NSNumber(value: transfer.createdAt),
           "updatedAt": NSNumber(value: transfer.updatedAt),
           "kind": kindString,
-          "status": statusString,
-          "transportEndpoints": transportEndpointsStrings.joined(separator: ","),
-          "assignments": transfer.assignments.count
+          "status": statusString
         ]
         
         if let txid = transfer.txid {
@@ -1419,15 +1461,38 @@ public class RgbSwiftHelper: NSObject {
         if let recipientId = transfer.recipientId {
           transferDict["recipientId"] = recipientId
         }
-        if let receiveUtxo = transfer.receiveUtxo {
-          transferDict["receiveUtxo"] = NSNumber(value: receiveUtxo.vout)
-        }
-        if let changeUtxo = transfer.changeUtxo {
-          transferDict["changeUtxo"] = NSNumber(value: changeUtxo.vout)
-        }
         if let expiration = transfer.expiration {
           transferDict["expiration"] = NSNumber(value: expiration)
         }
+        
+        if let requestedAssignment = transfer.requestedAssignment {
+          transferDict["requestedAssignment"] = assignmentToDict(requestedAssignment)
+        }
+        
+        var assignmentsArray: [[String: Any]] = []
+        for assignment in transfer.assignments {
+          assignmentsArray.append(assignmentToDict(assignment) as! [String: Any])
+        }
+        transferDict["assignments"] = assignmentsArray
+        
+        if let receiveUtxo = transfer.receiveUtxo {
+          transferDict["receiveUtxo"] = outpointToDict(receiveUtxo)
+        }
+        
+        if let changeUtxo = transfer.changeUtxo {
+          transferDict["changeUtxo"] = outpointToDict(changeUtxo)
+        }
+        
+        var transportEndpointsArray: [[String: Any]] = []
+        for endpoint in transfer.transportEndpoints {
+          transportEndpointsArray.append([
+            "endpoint": endpoint.endpoint,
+            "used": NSNumber(value: endpoint.used),
+            "transportType": String(describing: endpoint.transportType)
+          ] as [String: Any])
+        }
+        transferDict["transportEndpoints"] = transportEndpointsArray
+        
         if let invoiceString = transfer.invoiceString {
           transferDict["invoiceString"] = invoiceString
         }
@@ -1463,12 +1528,29 @@ public class RgbSwiftHelper: NSObject {
       
       var unspentsArray: [[String: Any]] = []
       for unspent in unspents {
+        let utxoDict: [String: Any] = [
+          "outpoint": outpointToDict(unspent.utxo.outpoint),
+          "btcAmount": NSNumber(value: unspent.utxo.btcAmount),
+          "colorable": NSNumber(value: unspent.utxo.colorable),
+          "exists": NSNumber(value: unspent.utxo.exists)
+        ]
+        
+        var rgbAllocationsArray: [[String: Any]] = []
+        for allocation in unspent.rgbAllocations {
+          var allocationDict: [String: Any] = [
+            "assignment": assignmentToDict(allocation.assignment),
+            "settled": NSNumber(value: allocation.settled)
+          ]
+          if let assetId = allocation.assetId {
+            allocationDict["assetId"] = assetId
+          }
+          rgbAllocationsArray.append(allocationDict)
+        }
+        
         var unspentDict: [String: Any] = [
-//          "utxo": unspent.utxo.txid,
-//          "vout": NSNumber(value: unspent.utxo.vout),
-//          "amount": NSNumber(value: unspent.amount),
-//          "colorable": String(unspent.utxo.colorable),
-          "rgbAllocations": NSNumber(value: unspent.rgbAllocations.count)
+          "utxo": utxoDict,
+          "pendingBlinded": NSNumber(value: unspent.pendingBlinded),
+          "rgbAllocations": rgbAllocationsArray
         ]
         
         unspentsArray.append(unspentDict)
@@ -1853,6 +1935,13 @@ public class RgbSwiftHelper: NSObject {
       assignmentDict["type"] = "ANY"
     }
     return assignmentDict as NSDictionary
+  }
+  
+  private static func outpointToDict(_ outpoint: Outpoint) -> NSDictionary {
+    return [
+      "txid": outpoint.txid,
+      "vout": NSNumber(value: outpoint.vout)
+    ] as NSDictionary
   }
   
   private static func assetSchemaToString(_ schema: AssetSchema?) -> String? {

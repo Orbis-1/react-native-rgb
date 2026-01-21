@@ -1,5 +1,13 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
-import type { InvoiceData } from './Interfaces';
+import type {
+  InvoiceData,
+  Transfer,
+  Unspent,
+  AssetMetadata,
+  AssetCfa,
+  AssetIfa,
+  AssetNia,
+} from './Interfaces';
 
 export interface Spec extends TurboModule {
   generateKeys(
@@ -130,95 +138,7 @@ export interface Spec extends TurboModule {
     future: number;
     spendable: number;
   }>;
-  getAssetMetadata(
-    walletId: number,
-    assetId: string
-  ): Promise<{
-    assetId: string;
-    name: string;
-    ticker?: string;
-    details?: string;
-    precision?: number;
-    issuedSupply?: number;
-    timestamp?: number;
-    amounts?: number[];
-    assetNia?: {
-      assetId: string;
-      ticker: string;
-      name: string;
-      precision: number;
-      amounts: number;
-      timestamp: number;
-      addedAt: number;
-      balance: {
-        settled: number;
-        future: number;
-        spendable: number;
-      };
-    };
-    assetUda?: {
-      assetId: string;
-      ticker: string;
-      name: string;
-      details?: string;
-      precision: number;
-      timestamp: number;
-      addedAt: number;
-      balance: {
-        settled: number;
-        future: number;
-        spendable: number;
-      };
-      media?: {
-        filePath: string;
-        mime: string;
-      };
-      attachments: Array<{
-        filePath: string;
-        mime: string;
-      }>;
-    };
-    assetCfa?: {
-      assetId: string;
-      name: string;
-      details?: string;
-      precision: number;
-      issuedSupply: number;
-      timestamp: number;
-      addedAt: number;
-      balance: {
-        settled: number;
-        future: number;
-        spendable: number;
-      };
-      media?: {
-        filePath: string;
-        mime: string;
-      };
-    };
-    assetIfa?: {
-      assetId: string;
-      ticker: string;
-      name: string;
-      details?: string;
-      precision: number;
-      initialSupply: number;
-      maxSupply: number;
-      knownCirculatingSupply: number;
-      timestamp: number;
-      addedAt: number;
-      balance: {
-        settled: number;
-        future: number;
-        spendable: number;
-      };
-      media?: {
-        filePath: string;
-        mime: string;
-      };
-      rejectListUrl?: string;
-    };
-  }>;
+  getAssetMetadata(walletId: number, assetId: string): Promise<AssetMetadata>;
   getFeeEstimation(walletId: number, blocks: number): Promise<number>;
   getMediaDir(walletId: number): Promise<string>;
   getWalletData(walletId: number): Promise<{
@@ -265,24 +185,7 @@ export interface Spec extends TurboModule {
     precision: number,
     amounts: number[],
     filePath: string | null
-  ): Promise<{
-    assetId: string;
-    name: string;
-    details?: string;
-    precision: number;
-    issuedSupply: number;
-    timestamp: number;
-    addedAt: number;
-    balance: {
-      settled: number;
-      future: number;
-      spendable: number;
-    };
-    media?: {
-      filePath: string;
-      mime: string;
-    };
-  }>;
+  ): Promise<AssetCfa>;
   issueAssetIfa(
     walletId: number,
     ticker: string,
@@ -292,48 +195,14 @@ export interface Spec extends TurboModule {
     inflationAmounts: number[],
     replaceRightsNum: number,
     rejectListUrl: string | null
-  ): Promise<{
-    assetId: string;
-    ticker: string;
-    name: string;
-    details?: string;
-    precision: number;
-    initialSupply: number;
-    maxSupply: number;
-    knownCirculatingSupply: number;
-    timestamp: number;
-    addedAt: number;
-    balance: {
-      settled: number;
-      future: number;
-      spendable: number;
-    };
-    media?: {
-      filePath: string;
-      mime: string;
-    };
-    rejectListUrl?: string;
-  }>;
+  ): Promise<AssetIfa>;
   issueAssetNia(
     walletId: number,
     ticker: string,
     name: string,
     precision: number,
     amounts: number[]
-  ): Promise<{
-    assetId: string;
-    ticker: string;
-    name: string;
-    precision: number;
-    amounts: number;
-    timestamp: number;
-    addedAt: number;
-    balance: {
-      settled: number;
-      future: number;
-      spendable: number;
-    };
-  }>;
+  ): Promise<AssetNia>;
   issueAssetUda(
     walletId: number,
     ticker: string,
@@ -372,14 +241,20 @@ export interface Spec extends TurboModule {
       assetId: string;
       ticker: string;
       name: string;
+      details?: string;
       precision: number;
-      amounts: number;
+      issuedSupply: number;
       timestamp: number;
       addedAt: number;
       balance: {
         settled: number;
         future: number;
         spendable: number;
+      };
+      media?: {
+        filePath: string;
+        mime: string;
+        digest: string;
       };
     }>;
     uda: Array<{
@@ -395,14 +270,25 @@ export interface Spec extends TurboModule {
         future: number;
         spendable: number;
       };
-      media?: {
-        filePath: string;
-        mime: string;
+      token?: {
+        index: number;
+        ticker?: string;
+        name?: string;
+        details?: string;
+        embeddedMedia: boolean;
+        media?: {
+          filePath: string;
+          mime: string;
+          digest: string;
+        };
+        attachments: Array<{
+          key: number;
+          filePath: string;
+          mime: string;
+          digest: string;
+        }>;
+        reserves: boolean;
       };
-      attachments: Array<{
-        filePath: string;
-        mime: string;
-      }>;
     }>;
     cfa: Array<{
       assetId: string;
@@ -420,6 +306,7 @@ export interface Spec extends TurboModule {
       media?: {
         filePath: string;
         mime: string;
+        digest: string;
       };
     }>;
     ifa: Array<{
@@ -441,6 +328,7 @@ export interface Spec extends TurboModule {
       media?: {
         filePath: string;
         mime: string;
+        digest: string;
       };
       rejectListUrl?: string;
     }>;
@@ -458,50 +346,12 @@ export interface Spec extends TurboModule {
       confirmationTime?: number;
     }>
   >;
-  listTransfers(
-    walletId: number,
-    assetId: string | null
-  ): Promise<
-    Array<{
-      transferIdx: number;
-      batchTransferIdx: number;
-      createdAt: number;
-      updatedAt: number;
-      kind:
-        | 'ISSUANCE'
-        | 'RECEIVE_BLIND'
-        | 'RECEIVE_WITNESS'
-        | 'SEND'
-        | 'INFLATION';
-      status:
-        | 'WAITING_COUNTERPARTY'
-        | 'WAITING_CONFIRMATIONS'
-        | 'SETTLED'
-        | 'FAILED';
-      txid?: string;
-      recipientId?: string;
-      receiveUtxo?: number;
-      changeUtxo?: number;
-      expiration?: number;
-      transportEndpoints: string;
-      invoiceString?: string;
-      consignmentPath?: string;
-      assignments: number;
-    }>
-  >;
+  listTransfers(walletId: number, assetId: string | null): Promise<Transfer[]>;
   listUnspents(
     walletId: number,
     settledOnly: boolean,
     skipSync: boolean
-  ): Promise<
-    Array<{
-      utxo: string;
-      vout: number;
-      amount: number;
-      colorable: string;
-      rgbAllocations: number;
-    }>
-  >;
+  ): Promise<Unspent[]>;
   refresh(
     walletId: number,
     assetId: string | null,

@@ -53,6 +53,24 @@ export type Assignment = {
   amount?: number;
 };
 
+export type Outpoint = {
+  txid: string;
+  vout: number;
+};
+
+export type Utxo = {
+  outpoint: Outpoint;
+  btcAmount: number;
+  colorable: boolean;
+  exists: boolean;
+};
+
+export type RgbAllocation = {
+  assetId?: string;
+  assignment: Assignment;
+  settled: boolean;
+};
+
 export type RefreshTransferStatus =
   | 'WAITING_COUNTERPARTY'
   | 'WAITING_CONFIRMATIONS';
@@ -77,6 +95,7 @@ export type Recipient = {
 export type Media = {
   filePath: string;
   mime: string;
+  digest: string;
 };
 
 export type AssetCfa = {
@@ -111,11 +130,13 @@ export type AssetNia = {
   assetId: string;
   ticker: string;
   name: string;
+  details?: string;
   precision: number;
-  amounts: number;
+  issuedSupply: number;
   timestamp: number;
   addedAt: number;
   balance: Balance;
+  media?: Media;
 };
 
 export type AssetUda = {
@@ -127,11 +148,21 @@ export type AssetUda = {
   timestamp: number;
   addedAt: number;
   balance: Balance;
-  media?: Media;
-  attachments: Array<{
-    filePath: string;
-    mime: string;
-  }>;
+  token?: {
+    index: number;
+    ticker?: string;
+    name?: string;
+    details?: string;
+    embeddedMedia: boolean;
+    media?: Media;
+    attachments: Array<{
+      key: number;
+      filePath: string;
+      mime: string;
+      digest: string;
+    }>;
+    reserves: boolean;
+  };
 };
 
 export type Assets = {
@@ -174,8 +205,14 @@ export type Transaction = {
   confirmationTime?: number;
 };
 
+export type TransferTransportEndpoint = {
+  endpoint: string;
+  used: boolean;
+  transportType: string;
+};
+
 export type Transfer = {
-  transferIdx: number;
+  idx: number;
   batchTransferIdx: number;
   createdAt: number;
   updatedAt: number;
@@ -187,21 +224,20 @@ export type Transfer = {
     | 'FAILED';
   txid?: string;
   recipientId?: string;
-  receiveUtxo?: number;
-  changeUtxo?: number;
+  requestedAssignment?: Assignment;
+  assignments: Assignment[];
+  receiveUtxo?: Outpoint;
+  changeUtxo?: Outpoint;
   expiration?: number;
-  transportEndpoints: string;
+  transportEndpoints: TransferTransportEndpoint[];
   invoiceString?: string;
   consignmentPath?: string;
-  assignments: number;
 };
 
 export type Unspent = {
-  utxo: string;
-  vout: number;
-  amount: number;
-  colorable: string;
-  rgbAllocations: number;
+  utxo: Utxo;
+  rgbAllocations: RgbAllocation[];
+  pendingBlinded: number;
 };
 
 export type RefreshedTransfer = {
