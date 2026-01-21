@@ -72,6 +72,43 @@ const asset = await wallet.issueAssetNia('TICKER', 'Name', 2, [1000]);
 const btcBalance = await wallet.getBtcBalance();
 ```
 
+## Error Handling
+
+The library uses structured error handling with error codes for better error management. All methods that can fail will throw an `RgbError` with a specific error code.
+
+### Using RgbError
+
+```typescript
+import { Wallet, RgbError, RgbErrorCode } from 'react-native-rgb';
+
+try {
+  await wallet.goOnline('ssl://indexer.example.com:50053');
+} catch (error) {
+  // Convert React Native error to RgbError
+  const rgbError = RgbError.fromReactNativeError(error);
+  
+  if (rgbError instanceof RgbError) {
+    // Handle specific error codes
+    switch (rgbError.code) {
+      case RgbErrorCode.GO_ONLINE_ERROR:
+        console.error('Failed to connect:', rgbError.message);
+        // Handle connection error
+        break;
+      case RgbErrorCode.INITIALIZE_WALLET_ERROR:
+        console.error('Wallet initialization failed:', rgbError.message);
+        // Handle initialization error
+        break;
+      default:
+        console.error(`Error [${rgbError.code}]:`, rgbError.message);
+    }
+  } else {
+    // Handle generic errors
+    console.error('Unexpected error:', error);
+  }
+}
+```
+
+
 ## API Reference
 
 ### Keys & Wallet Setup
