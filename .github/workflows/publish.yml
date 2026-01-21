@@ -31,7 +31,8 @@ jobs:
         run: yarn prepare
 
       - name: Release to npm and GitHub
-        run: yarn release
+        run: yarn release-it --only-version --ci --no-increment --yes
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI: true
