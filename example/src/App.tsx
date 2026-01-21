@@ -1,11 +1,6 @@
 import { Text, View, StyleSheet, ScrollView } from 'react-native';
 import { useEffect, useState } from 'react';
-import {
-  generateKeys,
-  Wallet,
-  BitcoinNetwork,
-  AssetSchema,
-} from 'react-native-rgb';
+import { generateKeys, Wallet, BitcoinNetwork, AssetSchema } from 'rn-rgb';
 
 export default function App() {
   const [status, setStatus] = useState<string>('Initializing...');

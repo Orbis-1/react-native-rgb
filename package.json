@@ -1,6 +1,6 @@
 {
-  "name": "react-native-rgb",
-  "version": "0.2.0",
+  "name": "rn-rgb",
+  "version": "0.1.0",
   "description": "React Native library for Bitcoin RGB Protocol",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -33,7 +33,7 @@
     "!**/.*"
   ],
   "scripts": {
-    "example": "yarn workspace react-native-rgb-example",
+    "example": "yarn workspace rn-rgb-example",
     "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build lib",
     "prepare": "bob build",
     "postinstall": "node scripts/download-rgb-lib-ios.js",
@@ -59,7 +59,7 @@
   "bugs": {
     "url": "https://www.github.com/Orbis-1/react-native-rgb/issues"
   },
-  "homepage": "https://www.github.com/Orbis-1/react-native-rgb#readme",
+  "homepage": "https://www.github.com/Orbis-1/rn-rgb#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
