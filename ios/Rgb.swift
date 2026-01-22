@@ -157,7 +157,6 @@ public class RgbSwiftHelper: NSObject {
     _ vanillaKeychain: NSNumber
   ) -> NSDictionary {
     do {
-      // Validate inputs
       guard !network.isEmpty, !accountXpubVanilla.isEmpty, !accountXpubColored.isEmpty,
             !mnemonic.isEmpty, !masterFingerprint.isEmpty else {
         return ["error": "All string parameters must be non-empty"] as NSDictionary
@@ -167,13 +166,14 @@ public class RgbSwiftHelper: NSObject {
         return ["error": "supportedSchemas must not be empty"] as NSDictionary
       }
       
-      // Ensure AppConstants is initialized - FileManager operations are thread-safe
       let constants = AppConstants.shared
       constants.ensureInitialized()
       
       guard let rgbDir = constants.rgbDir else {
         return ["error": "RGB directory not initialized. Call AppConstants.initContext() first."] as NSDictionary
       }
+      
+      let dataDirPath = rgbDir.path
       
       let bitcoinNetwork = getNetwork(network)
       var schemaList: [AssetSchema] = []
@@ -184,7 +184,7 @@ public class RgbSwiftHelper: NSObject {
       }
       
       let walletData = WalletData(
-        dataDir: rgbDir.path,
+        dataDir: dataDirPath,
         bitcoinNetwork: bitcoinNetwork,
         databaseType: .sqlite,
         maxAllocationsPerUtxo: UInt32(maxAllocationsPerUtxo.intValue),
@@ -197,7 +197,6 @@ public class RgbSwiftHelper: NSObject {
       )
       let wallet = try Wallet(walletData: walletData)
       
-      // Ensure WalletStore is accessible
       let store = WalletStore.shared
       let walletId = store.create(wallet: wallet)
       return ["walletId": walletId] as NSDictionary
@@ -282,7 +281,6 @@ public class RgbSwiftHelper: NSObject {
     return [:] as NSDictionary
   }
   
-  // Helper functions for type conversions
   private static func getAssignment(_ assignmentDict: NSDictionary) -> Assignment {
     guard let type = assignmentDict["type"] as? String else {
       fatalError("Assignment type is required")
@@ -352,7 +350,6 @@ public class RgbSwiftHelper: NSObject {
       }
     }
     
-    // WitnessData is optional
     let witnessData: WitnessData?
     if let witnessDataDict = recipientDict["witnessData"] as? NSDictionary {
       guard let amountSatValue = witnessDataDict["amountSat"] as? NSNumber else {
@@ -547,7 +544,6 @@ public class RgbSwiftHelper: NSObject {
     return dict as NSDictionary
   }
   
-  // Wallet methods
   @objc(_backup:backupPath:password:)
   public static func _backup(_ walletId: NSNumber, _ backupPath: String, _ password: String) -> NSDictionary {
     guard let session = WalletStore.shared.get(id: walletId.intValue) else {
