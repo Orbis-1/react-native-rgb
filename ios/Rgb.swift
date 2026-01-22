@@ -1868,6 +1868,28 @@ public class RgbSwiftHelper: NSObject {
     
     do {
       try session.wallet.sync(online: online)
+      let _ = try session.wallet.refresh(online: online, assetId: nil, filter: [], skipSync: false)
+      let _ = try session.wallet.failTransfers(online: online, batchTransferIdx: nil, noAssetOnly: false, skipSync: false)
+      let _ = try session.wallet.deleteTransfers(batchTransferIdx: nil, noAssetOnly: false)
+      let assets = try session.wallet.listAssets(filterAssetSchemas: [])
+      let rgb25Assets = assets.cfa
+      let rgb20Assets = assets.nia
+      let udaAssets = assets.uda
+      if let rgb20Assets = rgb20Assets {
+        for rgb20Asset in rgb20Assets {
+          let _ = try session.wallet.refresh(online: online, assetId: rgb20Asset.assetId, filter: [], skipSync: false)
+        }
+      }
+      if let rgb25Assets = rgb25Assets {
+        for rgb25Asset in rgb25Assets {
+          let _ = try session.wallet.refresh(online: online, assetId: rgb25Asset.assetId, filter: [], skipSync: false)
+        }
+      }
+      if let udaAssets = udaAssets {
+        for udaAsset in udaAssets {
+          let _ = try session.wallet.refresh(online: online, assetId: udaAsset.assetId, filter: [], skipSync: false)
+        }
+      }
       return [:] as NSDictionary
     } catch {
       let errorData = [

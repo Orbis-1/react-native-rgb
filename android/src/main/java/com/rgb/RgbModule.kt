@@ -1515,25 +1515,25 @@ class RgbModule(reactContext: ReactApplicationContext) :
           transfer.txid?.let { transferMap.putString("txid", it) }
           transfer.recipientId?.let { transferMap.putString("recipientId", it) }
           transfer.expiration?.let { transferMap.putDouble("expiration", it.toDouble()) }
-          
-          transfer.requestedAssignment?.let { 
+
+          transfer.requestedAssignment?.let {
             transferMap.putMap("requestedAssignment", assignmentToMap(it))
           }
-          
+
           val assignmentsArray = Arguments.createArray()
           transfer.assignments.forEach { assignment ->
             assignmentsArray.pushMap(assignmentToMap(assignment))
           }
           transferMap.putArray("assignments", assignmentsArray)
-          
-          transfer.receiveUtxo?.let { 
+
+          transfer.receiveUtxo?.let {
             transferMap.putMap("receiveUtxo", outpointToMap(it))
           }
-          
-          transfer.changeUtxo?.let { 
+
+          transfer.changeUtxo?.let {
             transferMap.putMap("changeUtxo", outpointToMap(it))
           }
-          
+
           val transportEndpointsMap = Arguments.createArray()
           transfer.transportEndpoints.forEach {
             val endpoint = Arguments.createMap()
@@ -1590,7 +1590,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           utxoMap.putBoolean("exists", unspent.utxo.exists)
           unspentMap.putMap("utxo", utxoMap)
           unspentMap.putDouble("pendingBlinded", unspent.pendingBlinded.toDouble())
-          
+
           val rgbAllocationsArray = Arguments.createArray()
           unspent.rgbAllocations.forEach { allocation ->
             val allocationMap = Arguments.createMap()
@@ -1600,7 +1600,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
             rgbAllocationsArray.pushMap(allocationMap)
           }
           unspentMap.putArray("rgbAllocations", rgbAllocationsArray)
-          
+
           unspentsArray.pushMap(unspentMap)
         }
 
@@ -1929,7 +1929,28 @@ class RgbModule(reactContext: ReactApplicationContext) :
           ?: throw IllegalStateException("Wallet is not online")
 
         session.wallet.sync(online)
-
+        val refresh = session.wallet.refresh(online, null, emptyList(), false)
+        val failed = session.wallet.failTransfers(online, null, false, false)
+        val delete = session.wallet.deleteTransfers(null, false)
+        val assets = session.wallet.listAssets(listOf())
+        val rgb25Assets = assets.cfa
+        val rgb20Assets = assets.nia
+        val udaAssets = assets.uda
+        if (rgb20Assets != null) {
+          for (rgb20Asset in rgb20Assets) {
+            val assetRefresh = session.wallet.refresh(online, rgb20Asset.assetId, listOf(), false)
+          }
+        }
+        if (rgb25Assets != null) {
+          for (rgb25Asset in rgb25Assets) {
+            val assetRefresh = session.wallet.refresh(online, rgb25Asset.assetId, listOf(), false)
+          }
+        }
+        if (udaAssets != null) {
+          for (udaAsset in udaAssets) {
+            val assetRefresh = session.wallet.refresh(online, udaAsset.assetId, listOf(), false)
+          }
+        }
         withContext(Dispatchers.Main) {
           promise.resolve(null)
         }
