@@ -29,6 +29,7 @@ export interface Spec extends TurboModule {
     accountXpubColored: string;
     masterFingerprint: string;
   }>;
+  restoreBackup(path: string, password: string): Promise<void>;
   initializeWallet(
     network: string,
     accountXpubVanilla: string,

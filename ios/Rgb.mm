@@ -90,6 +90,36 @@
     });
 }
 
+- (void)restoreBackup:(NSString *)path
+             password:(NSString *)password
+              resolve:(RCTPromiseResolveBlock)resolve
+               reject:(RCTPromiseRejectBlock)reject
+{
+    __weak Rgb *weakSelf = self;
+    RCTPromiseResolveBlock strongResolve = resolve;
+    RCTPromiseRejectBlock strongReject = reject;
+    NSString *strongPath = [path copy];
+    NSString *strongPassword = [password copy];
+    
+    EXEC_ASYNC({
+        NSDictionary *result = [RgbSwiftHelper _restoreBackup:strongPath :strongPassword];
+        NSString *errorMessage = result[@"error"];
+        if (errorMessage != nil) {
+            NSString *errorCode = result[@"errorCode"] ?: @"RESTORE_BACKUP_ERROR";
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (strongReject) {
+                    strongReject(errorCode, errorMessage, nil);
+                }
+            });
+        } else {
+            __strong Rgb *strongSelf = weakSelf;
+            if (strongSelf && strongResolve) {
+                [strongSelf resolvePromise:strongResolve withResult:nil];
+            }
+        }
+    });
+}
+
 - (void)initializeWallet:(NSString *)network
       accountXpubVanilla:(NSString *)accountXpubVanilla
      accountXpubColored:(NSString *)accountXpubColored

@@ -39,6 +39,23 @@ export async function restoreKeys(
   return Rgb.restoreKeys(bitcoinNetwork, mnemonic);
 }
 
+/**
+ * Restores a wallet from a backup file.
+ * @param path - The path to the backup file
+ * @param password - The password to decrypt the backup
+ * @returns Promise resolving to void on success
+ * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
+ *   - Invalid backup path
+ *   - Invalid password
+ *   - Backup restoration fails
+ */
+export async function restoreBackup(
+  path: string,
+  password: string
+): Promise<void> {
+  return Rgb.restoreBackup(path, password);
+}
+
 export async function decodeInvoice(
   invoice: string
 ): Promise<Interfaces.InvoiceData> {

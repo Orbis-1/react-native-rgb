@@ -130,6 +130,27 @@ public class RgbSwiftHelper: NSObject {
     }
   }
   
+  @objc
+  public static func _restoreBackup(_ path: String, _ password: String) -> NSDictionary {
+    do {
+      let constants = AppConstants.shared
+      constants.ensureInitialized()
+      
+      guard let rgbDir = constants.rgbDir else {
+        return ["error": "RGB directory not initialized."] as NSDictionary
+      }
+      
+      try restoreBackup(backupPath: path, password: password, dataDir: rgbDir.path)
+      return [:] as NSDictionary
+    } catch {
+      let errorData = [
+        "error": parseErrorMessage(error),
+        "errorCode": getErrorClassName(error)
+      ] as NSDictionary
+      return errorData
+    }
+  }
+  
   private static func getAssetSchema(_ schema: String) -> AssetSchema {
     switch schema.uppercased() {
     case "NIA":

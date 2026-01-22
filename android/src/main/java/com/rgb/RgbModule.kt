@@ -123,6 +123,68 @@ class RgbModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun restoreBackup(path: String, password: String, promise: Promise) {
+    coroutineScope.launch(Dispatchers.IO) {
+      try {
+        val rgbDir = AppConstants.rgbDir
+          ?: throw IllegalStateException("RGB directory not initialized.")
+        org.rgbtools.restoreBackup(path, password, rgbDir.absolutePath)
+
+        withContext(Dispatchers.Main) {
+          promise.resolve(null)
+        }
+      } catch (e: Exception) {
+        Log.e(TAG, "restoreBackup error: ${e.message}", e)
+        withContext(Dispatchers.Main) {
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
+        }
+      }
+    }
+  }
+  
+  override fun decodeInvoice(invoice: String, promise: Promise) {
+    coroutineScope.launch(Dispatchers.IO) {
+      try {
+        val invoiceData = Invoice(invoiceString = invoice).invoiceData()
+        val map = Arguments.createMap()
+        map.putString("invoice", invoice)
+        map.putString("recipientId", invoiceData.recipientId)
+        invoiceData.assetSchema?.let { schema ->
+          val assetSchemaString = when (schema) {
+            AssetSchema.NIA -> "NIA"
+            AssetSchema.UDA -> "UDA"
+            AssetSchema.CFA -> "CFA"
+            AssetSchema.IFA -> "IFA"
+          }
+          map.putString("assetSchema", assetSchemaString)
+        }
+        map.putString("assetId", invoiceData.assetId)
+        map.putMap("assignment", assignmentToMap(invoiceData.assignment))
+        map.putString("assignmentName", invoiceData.assignmentName)
+        map.putString("network", invoiceData.network.toString())
+        val transportEndpointsArray = Arguments.createArray()
+        invoiceData.transportEndpoints.forEach {
+          transportEndpointsArray.pushString(it)
+        }
+        map.putArray("transportEndpoints", transportEndpointsArray)
+
+        invoiceData.expirationTimestamp?.let {
+          map.putDouble("expirationTimestamp", it.toDouble())
+        } ?: run {
+          map.putNull("expirationTimestamp")
+        }
+        withContext(Dispatchers.Main) {
+          promise.resolve(map)
+        }
+      } catch (e: Exception) {
+        Log.e(TAG, "decodeInvoice error: ${e.message}", e)
+        withContext(Dispatchers.Main) {
+          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
+        }
+      }
+    }
+  }
+
   private fun getNetwork(network: String): BitcoinNetwork {
     return when (network) {
       "MAINNET" -> BitcoinNetwork.MAINNET
@@ -1996,50 +2058,6 @@ class RgbModule(reactContext: ReactApplicationContext) :
         }
       } catch (e: Exception) {
         Log.e(TAG, "witnessReceive error: ${e.message}", e)
-        withContext(Dispatchers.Main) {
-          promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
-        }
-      }
-    }
-  }
-
-  override fun decodeInvoice(invoice: String, promise: Promise) {
-    coroutineScope.launch(Dispatchers.IO) {
-      try {
-        val invoiceData = Invoice(invoiceString = invoice).invoiceData()
-        val map = Arguments.createMap()
-        map.putString("invoice", invoice)
-        map.putString("recipientId", invoiceData.recipientId)
-        invoiceData.assetSchema?.let { schema ->
-          val assetSchemaString = when (schema) {
-            AssetSchema.NIA -> "NIA"
-            AssetSchema.UDA -> "UDA"
-            AssetSchema.CFA -> "CFA"
-            AssetSchema.IFA -> "IFA"
-          }
-          map.putString("assetSchema", assetSchemaString)
-        }
-        map.putString("assetId", invoiceData.assetId)
-        map.putMap("assignment", assignmentToMap(invoiceData.assignment))
-        map.putString("assignmentName", invoiceData.assignmentName)
-        map.putString("network", invoiceData.network.toString())
-        val transportEndpointsArray = Arguments.createArray()
-        invoiceData.transportEndpoints.forEach {
-          transportEndpointsArray.pushString(it)
-        }
-        map.putArray("transportEndpoints", transportEndpointsArray)
-
-        invoiceData.expirationTimestamp?.let {
-          map.putDouble("expirationTimestamp", it.toDouble())
-        } ?: run {
-          map.putNull("expirationTimestamp")
-        }
-
-        withContext(Dispatchers.Main) {
-          promise.resolve(map)
-        }
-      } catch (e: Exception) {
-        Log.e(TAG, "decodeInvoice error: ${e.message}", e)
         withContext(Dispatchers.Main) {
           promise.reject(getErrorClassName(e), parseErrorMessage(e.message), e)
         }
