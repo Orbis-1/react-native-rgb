@@ -106,7 +106,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} react-native-rgb. Built with Docusaurus.`,
+      copyright: `Copyright © ${new Date().getFullYear()} Orbis1`,
     },
     prism: {
       theme: prismThemes.github,
