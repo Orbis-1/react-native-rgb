@@ -1,6 +1,6 @@
 {
   "name": "react-native-rgb",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "React Native library for Bitcoin RGB Protocol",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -60,7 +60,7 @@
   "bugs": {
     "url": "https://www.github.com/Orbis-1/react-native-rgb/issues"
   },
-  "homepage": "https://www.github.com/Orbis-1/react-native-rgb#readme",
+  "homepage": "https://orbis-1.github.io/react-native-rgb/",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
