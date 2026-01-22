@@ -87,6 +87,28 @@ const keys = await restoreKeys(
 );
 ```
 
+### restoreBackup
+
+Restores a wallet from an encrypted backup file. This method decrypts the backup using the provided password and restores all wallet data to the RGB directory. The backup must have been created using the `backup` method.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| path | `string` | The file path to the backup file to restore from |
+| password | `string` | The encryption password used to decrypt the backup file |
+
+**Returns:** `Promise<void>`
+
+Promise that resolves when the backup has been successfully restored
+
+**Example:**
+
+```typescript
+await restoreBackup('/path/to/backup.rgb', 'secure-password');
+
+```
+
 ### decodeInvoice
 
 Decodes an RGB invoice string and returns structured invoice data including asset information, recipient ID, and transport endpoints.
