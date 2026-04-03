@@ -48,8 +48,12 @@
   },
   "keywords": [
     "react-native",
-    "ios",
-    "android"
+    "bitcoin",
+    "rgb",
+    "rgb-protocol",
+    "wallet",
+    "turbo-module",
+    "native-module"
   ],
   "repository": {
     "type": "git",

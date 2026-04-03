@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const URL =
-  'https://github.com/RGB-Tools/rgb-lib-swift/releases/download/0.3.0-beta.4/rgb_libFFI.xcframework.zip';
+const RGB_LIB_VERSION = '0.3.0-beta.5';
+const URL = `https://github.com/RGB-Tools/rgb-lib-swift/releases/download/${RGB_LIB_VERSION}/rgb_libFFI.xcframework.zip`;
 const IOS_DIR = path.join(__dirname, '..', 'ios');
 const ZIP_FILE = path.join(IOS_DIR, 'rgb_libFFI.xcframework.zip');
 const XCFRAMEWORK_DIR = path.join(IOS_DIR, 'rgb_libFFI.xcframework');

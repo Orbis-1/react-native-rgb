@@ -531,10 +531,13 @@ export class Wallet {
   }
 
   /**
-   * Retrieves comprehensive metadata for a specific RGB asset.
-   * Includes information such as supply, precision, schema type, token data (for UDA), and more.
+   * Retrieves comprehensive metadata for a specific RGB asset (native `Metadata`).
+   * Includes `assetSchema`, `precision`, `initialSupply`, `maxSupply`, `knownCirculatingSupply`,
+   * `timestamp`, optional `ticker`, `details`, `rejectListUrl`, and for UDA an optional `token`
+   * ({@link Interfaces.AssetMetadataToken}): optional structured `embeddedMedia` (`mime` + `data`
+   * byte values), `media`, `attachments`, and optional `reserves` (`utxo` + `proof` bytes).
    * @param assetId - The RGB asset identifier to retrieve metadata for
-   * @returns Promise resolving to AssetMetadata containing all asset information
+   * @returns Promise resolving to {@link Interfaces.AssetMetadata}
    * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
    *   - The wallet is not found
    *   - Invalid asset ID
@@ -640,6 +643,7 @@ export class Wallet {
    * @param inflationAmounts - Array of amounts to mint (each amount is allocated to a separate UTXO)
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
+   * @param dryRun - If true, builds the PSBT without persisting state changes
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
    * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
    *   - The wallet is not found
@@ -654,7 +658,8 @@ export class Wallet {
     assetId: string,
     inflationAmounts: number[],
     feeRate: number,
-    minConfirmations: number
+    minConfirmations: number,
+    dryRun: boolean = false
   ): Promise<string> {
     await this.ensureInitialized();
     return await Rgb.inflateBegin(
@@ -662,7 +667,8 @@ export class Wallet {
       assetId,
       inflationAmounts,
       feeRate,
-      minConfirmations
+      minConfirmations,
+      dryRun
     );
   }
 
@@ -718,22 +724,20 @@ export class Wallet {
 
   /**
    * Issues a new Inflatable Fungible Asset (IFA) with the specified parameters.
-   * IFA assets are fungible tokens that support inflation and replace rights.
+   * IFA assets are fungible tokens that support inflation.
    * The inflationAmounts array can be empty. If provided, the sum of inflationAmounts
-   * and amounts cannot exceed the maximum u64 value. replaceRightsNum can be 0 or
-   * represent the number of replace rights to create.
+   * and amounts cannot exceed the maximum u64 value.
    * @param ticker - The ticker symbol of the asset (e.g., 'BTC', 'USD')
    * @param name - The name of the asset
    * @param precision - The decimal precision (divisibility) of the asset (0-18)
    * @param amounts - Array of initial amounts to issue (each allocated to a separate UTXO)
    * @param inflationAmounts - Array of inflation amounts to issue initially (each allocated to a separate UTXO)
-   * @param replaceRightsNum - Number of replace rights to create (can be 0)
    * @param rejectListUrl - Optional URL to a reject list for the asset
    * @returns Promise resolving to AssetIfa containing the asset ID and details
    * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
    *   - The wallet is not found
    *   - Invalid asset parameters (ticker, name, precision, amounts)
-   *   - Invalid inflation amounts or replace rights configuration
+   *   - Invalid inflation amounts
    *   - Invalid reject list URL (if provided)
    *   - Insufficient UTXOs for allocation
    */
@@ -743,7 +747,6 @@ export class Wallet {
     precision: number,
     amounts: number[],
     inflationAmounts: number[],
-    replaceRightsNum: number,
     rejectListUrl: string | null
   ): Promise<Interfaces.AssetIfa> {
     await this.ensureInitialized();
@@ -754,7 +757,6 @@ export class Wallet {
       precision,
       amounts,
       inflationAmounts,
-      replaceRightsNum,
       rejectListUrl
     );
   }
@@ -930,6 +932,7 @@ export class Wallet {
    * @param donation - If true, assets that cannot be fully sent are donated rather than creating change
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
+   * @param expirationTimestamp - Unix timestamp for the send offer expiry (use `0` if the bridge treats it as unset)
    * @param skipSync - If true, skips syncing with the indexer before sending (default: false)
    * @returns Promise resolving to OperationResult containing the transaction ID and batch transfer index
    * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
@@ -946,6 +949,7 @@ export class Wallet {
     donation: boolean,
     feeRate: number,
     minConfirmations: number,
+    expirationTimestamp: number = 0,
     skipSync: boolean = false
   ): Promise<Interfaces.OperationResult> {
     await this.ensureInitialized();
@@ -955,6 +959,7 @@ export class Wallet {
       donation,
       feeRate,
       minConfirmations,
+      expirationTimestamp,
       skipSync
     );
   }
@@ -967,6 +972,8 @@ export class Wallet {
    * @param donation - If true, assets that cannot be fully sent are donated rather than creating change
    * @param feeRate - Transaction fee rate in sat/vbyte
    * @param minConfirmations - Minimum number of confirmations required for the transaction to be considered settled
+   * @param expirationTimestamp - Unix timestamp for the send offer expiry (use `0` if the bridge treats it as unset)
+   * @param dryRun - If true, builds the PSBT without persisting state changes
    * @returns Promise resolving to an unsigned PSBT string that needs to be signed externally
    * @throws {RgbError} Throws RgbError with a code from {@link RgbLibErrors} if:
    *   - The wallet is not found
@@ -980,7 +987,9 @@ export class Wallet {
     recipientMap: Record<string, Interfaces.Recipient[]>,
     donation: boolean,
     feeRate: number,
-    minConfirmations: number
+    minConfirmations: number,
+    expirationTimestamp: number = 0,
+    dryRun: boolean = false
   ): Promise<string> {
     await this.ensureInitialized();
     return await Rgb.sendBegin(
@@ -988,7 +997,9 @@ export class Wallet {
       recipientMap,
       donation,
       feeRate,
-      minConfirmations
+      minConfirmations,
+      expirationTimestamp,
+      dryRun
     );
   }
 

@@ -3,7 +3,8 @@ export type BitcoinNetwork =
   | 'TESTNET'
   | 'TESTNET4'
   | 'REGTEST'
-  | 'SIGNET';
+  | 'SIGNET'
+  | 'SIGNET_CUSTOM';
 
 export const BitcoinNetwork = {
   MAINNET: 'MAINNET' as const,
@@ -11,6 +12,7 @@ export const BitcoinNetwork = {
   TESTNET4: 'TESTNET4' as const,
   REGTEST: 'REGTEST' as const,
   SIGNET: 'SIGNET' as const,
+  SIGNET_CUSTOM: 'SIGNET_CUSTOM' as const,
 } as const;
 
 export type Keys = {
@@ -45,7 +47,6 @@ export type AssignmentType =
   | 'FUNGIBLE'
   | 'NON_FUNGIBLE'
   | 'INFLATION_RIGHT'
-  | 'REPLACE_RIGHT'
   | 'ANY';
 
 export type Assignment = {
@@ -220,6 +221,7 @@ export type Transfer = {
   status:
     | 'WAITING_COUNTERPARTY'
     | 'WAITING_CONFIRMATIONS'
+    | 'INITIATED'
     | 'SETTLED'
     | 'FAILED';
   txid?: string;
@@ -228,7 +230,8 @@ export type Transfer = {
   assignments: Assignment[];
   receiveUtxo?: Outpoint;
   changeUtxo?: Outpoint;
-  expiration?: number;
+  /** Unix timestamp for the transfer offer expiry, when applicable. */
+  expirationTimestamp?: number;
   transportEndpoints: TransferTransportEndpoint[];
   invoiceString?: string;
   consignmentPath?: string;
@@ -245,6 +248,7 @@ export type RefreshedTransfer = {
     | 'WAITING_COUNTERPARTY'
     | 'WAITING_CONFIRMATIONS'
     | 'SETTLED'
+    | 'INITIATED'
     | 'FAILED';
   failure?: string;
 };
@@ -262,19 +266,50 @@ export type WalletData = {
   supportedSchemas: string[];
 };
 
+/**
+ * UDA token payload from `getAssetMetadata` (native `Token`, not `TokenLight` from `listAssets`).
+ * Embedded media and proof-of-reserves are full structures when present.
+ */
+export type AssetMetadataToken = {
+  index: number;
+  ticker?: string;
+  name?: string;
+  details?: string;
+  embeddedMedia?: {
+    mime: string;
+    /** Raw bytes from the bridge (0–255 per element). */
+    data: number[];
+  };
+  media?: Media;
+  attachments: Array<{
+    key: number;
+    filePath: string;
+    mime: string;
+    digest: string;
+  }>;
+  reserves?: {
+    utxo: Outpoint;
+    /** Raw proof bytes from the bridge (0–255 per element). */
+    proof: number[];
+  };
+};
+
+/**
+ * Result of `getAssetMetadata` — matches the iOS and Android native bridge payload.
+ */
 export type AssetMetadata = {
   assetId: string;
   name: string;
   ticker?: string;
   details?: string;
-  precision?: number;
-  issuedSupply?: number;
-  timestamp?: number;
-  amounts?: number[];
-  assetNia?: AssetNia;
-  assetUda?: AssetUda;
-  assetCfa?: AssetCfa;
-  assetIfa?: AssetIfa;
+  precision: number;
+  maxSupply: number;
+  assetSchema: AssetSchema;
+  knownCirculatingSupply: number;
+  initialSupply: number;
+  rejectListUrl?: string;
+  token?: AssetMetadataToken;
+  timestamp: number;
 };
 
 /**

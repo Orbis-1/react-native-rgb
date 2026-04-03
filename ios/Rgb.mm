@@ -976,6 +976,7 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
     inflationAmounts:(NSArray<NSNumber *> *)inflationAmounts
              feeRate:(double)feeRate
     minConfirmations:(double)minConfirmations
+            dryRun:(BOOL)dryRun
              resolve:(RCTPromiseResolveBlock)resolve
               reject:(RCTPromiseRejectBlock)reject
 {
@@ -993,7 +994,8 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
                                                      assetId:strongAssetId
                                             inflationAmounts:strongInflationAmounts
                                                      feeRate:strongFeeRate
-                                            minConfirmations:strongMinConfirmations];
+                                            minConfirmations:strongMinConfirmations
+                                                      dryRun: dryRun];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
             NSString *errorCode = result[@"errorCode"] ?: @"ERROR";
@@ -1090,7 +1092,6 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
             precision:(double)precision
               amounts:(NSArray<NSNumber *> *)amounts
      inflationAmounts:(NSArray<NSNumber *> *)inflationAmounts
-     replaceRightsNum:(double)replaceRightsNum
        rejectListUrl:(NSString * _Nullable)rejectListUrl
               resolve:(RCTPromiseResolveBlock)resolve
                reject:(RCTPromiseRejectBlock)reject
@@ -1104,7 +1105,6 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
     NSNumber *strongPrecision = @(precision);
     NSArray *strongAmounts = [amounts copy];
     NSArray *strongInflationAmounts = [inflationAmounts copy];
-    NSNumber *strongReplaceRightsNum = @(replaceRightsNum);
     NSString *strongRejectListUrl = rejectListUrl ? [rejectListUrl copy] : nil;
     
     EXEC_ASYNC({
@@ -1114,7 +1114,6 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
                                                      precision:strongPrecision
                                                        amounts:strongAmounts
                                               inflationAmounts:strongInflationAmounts
-                                              replaceRightsNum:strongReplaceRightsNum
                                                 rejectListUrl:strongRejectListUrl];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
@@ -1385,6 +1384,7 @@ skipConsistencyCheck:(BOOL)skipConsistencyCheck
      donation:(BOOL)donation
       feeRate:(double)feeRate
 minConfirmations:(double)minConfirmations
+expirationTimestamp:(double)expirationTimestamp
      skipSync:(BOOL)skipSync
      resolve:(RCTPromiseResolveBlock)resolve
       reject:(RCTPromiseRejectBlock)reject
@@ -1397,6 +1397,7 @@ minConfirmations:(double)minConfirmations
     NSNumber *strongDonation = @(donation);
     NSNumber *strongFeeRate = @(feeRate);
     NSNumber *strongMinConfirmations = @(minConfirmations);
+    NSNumber *strongExpirationTimestamp = @(expirationTimestamp);
     NSNumber *strongSkipSync = @(skipSync);
     
     EXEC_ASYNC({
@@ -1405,6 +1406,7 @@ minConfirmations:(double)minConfirmations
                                              donation:strongDonation
                                               feeRate:strongFeeRate
                                      minConfirmations:strongMinConfirmations
+                                expirationTimestamp: strongExpirationTimestamp
                                             skipSync:strongSkipSync];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
@@ -1428,6 +1430,8 @@ minConfirmations:(double)minConfirmations
           donation:(BOOL)donation
            feeRate:(double)feeRate
   minConfirmations:(double)minConfirmations
+expirationTimestamp:(double)expirationTimestamp
+           dryRun:(BOOL)dryRun
           resolve:(RCTPromiseResolveBlock)resolve
            reject:(RCTPromiseRejectBlock)reject
 {
@@ -1439,13 +1443,16 @@ minConfirmations:(double)minConfirmations
     NSNumber *strongDonation = @(donation);
     NSNumber *strongFeeRate = @(feeRate);
     NSNumber *strongMinConfirmations = @(minConfirmations);
-    
+  NSNumber *strongExpirationTimestamp = @(expirationTimestamp);
+
     EXEC_ASYNC({
         NSDictionary *result = [RgbSwiftHelper _sendBegin:strongWalletId
                                           recipientMap:strongRecipientMap
                                                donation:strongDonation
                                                 feeRate:strongFeeRate
-                                       minConfirmations:strongMinConfirmations];
+                                       minConfirmations:strongMinConfirmations
+                                      expirationTimestamp:strongExpirationTimestamp
+                                                   dryRun: dryRun];
         NSString *errorMessage = result[@"error"];
         if (errorMessage != nil) {
             NSString *errorCode = result[@"errorCode"] ?: @"ERROR";

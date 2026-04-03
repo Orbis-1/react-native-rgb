@@ -11,7 +11,13 @@ import type {
 
 export interface Spec extends TurboModule {
   generateKeys(
-    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST' | 'SIGNET'
+    bitcoinNetwork:
+      | 'MAINNET'
+      | 'TESTNET'
+      | 'TESTNET4'
+      | 'REGTEST'
+      | 'SIGNET'
+      | 'SIGNET_CUSTOM'
   ): Promise<{
     mnemonic: string;
     xpub: string;
@@ -20,7 +26,13 @@ export interface Spec extends TurboModule {
     masterFingerprint: string;
   }>;
   restoreKeys(
-    bitcoinNetwork: 'MAINNET' | 'TESTNET' | 'TESTNET4' | 'REGTEST' | 'SIGNET',
+    bitcoinNetwork:
+      | 'MAINNET'
+      | 'TESTNET'
+      | 'TESTNET4'
+      | 'REGTEST'
+      | 'SIGNET'
+      | 'SIGNET_CUSTOM',
     mnemonic: string
   ): Promise<{
     mnemonic: string;
@@ -67,12 +79,7 @@ export interface Spec extends TurboModule {
     walletId: number,
     assetId: string | null,
     assignment: {
-      type:
-        | 'FUNGIBLE'
-        | 'NON_FUNGIBLE'
-        | 'INFLATION_RIGHT'
-        | 'REPLACE_RIGHT'
-        | 'ANY';
+      type: 'FUNGIBLE' | 'NON_FUNGIBLE' | 'INFLATION_RIGHT' | 'ANY';
       amount?: number;
     },
     durationSeconds: number | null,
@@ -139,6 +146,10 @@ export interface Spec extends TurboModule {
     future: number;
     spendable: number;
   }>;
+  /**
+   * RGB `Metadata` from the native bridge: schema, supplies, timestamp, and for UDA an optional
+   * `token` (see `AssetMetadataToken` in Interfaces) with structured `embeddedMedia` / `reserves` when present.
+   */
   getAssetMetadata(walletId: number, assetId: string): Promise<AssetMetadata>;
   getFeeEstimation(walletId: number, blocks: number): Promise<number>;
   getMediaDir(walletId: number): Promise<string>;
@@ -170,7 +181,8 @@ export interface Spec extends TurboModule {
     assetId: string,
     inflationAmounts: number[],
     feeRate: number,
-    minConfirmations: number
+    minConfirmations: number,
+    dryRun: boolean
   ): Promise<string>;
   inflateEnd(
     walletId: number,
@@ -194,7 +206,6 @@ export interface Spec extends TurboModule {
     precision: number,
     amounts: number[],
     inflationAmounts: number[],
-    replaceRightsNum: number,
     rejectListUrl: string | null
   ): Promise<AssetIfa>;
   issueAssetNia(
@@ -366,6 +377,7 @@ export interface Spec extends TurboModule {
       updatedStatus?:
         | 'WAITING_COUNTERPARTY'
         | 'WAITING_CONFIRMATIONS'
+        | 'INITIATED'
         | 'SETTLED'
         | 'FAILED';
       failure?: string;
@@ -381,12 +393,7 @@ export interface Spec extends TurboModule {
           blinding?: number;
         };
         assignment: {
-          type:
-            | 'FUNGIBLE'
-            | 'NON_FUNGIBLE'
-            | 'INFLATION_RIGHT'
-            | 'REPLACE_RIGHT'
-            | 'ANY';
+          type: 'FUNGIBLE' | 'NON_FUNGIBLE' | 'INFLATION_RIGHT' | 'ANY';
           amount?: number;
         };
         transportEndpoints: string[];
@@ -395,6 +402,8 @@ export interface Spec extends TurboModule {
     donation: boolean,
     feeRate: number,
     minConfirmations: number,
+    /** Unix timestamp for offer expiry; use `0` when the native bridge treats it as unset. */
+    expirationTimestamp: number,
     skipSync: boolean
   ): Promise<{
     txid: string;
@@ -410,12 +419,7 @@ export interface Spec extends TurboModule {
           blinding?: number;
         };
         assignment: {
-          type:
-            | 'FUNGIBLE'
-            | 'NON_FUNGIBLE'
-            | 'INFLATION_RIGHT'
-            | 'REPLACE_RIGHT'
-            | 'ANY';
+          type: 'FUNGIBLE' | 'NON_FUNGIBLE' | 'INFLATION_RIGHT' | 'ANY';
           amount?: number;
         };
         transportEndpoints: string[];
@@ -423,7 +427,9 @@ export interface Spec extends TurboModule {
     },
     donation: boolean,
     feeRate: number,
-    minConfirmations: number
+    minConfirmations: number,
+    expirationTimestamp: number,
+    dryRun: boolean
   ): Promise<string>;
   sendBtc(
     walletId: number,
@@ -458,12 +464,7 @@ export interface Spec extends TurboModule {
     walletId: number,
     assetId: string | null,
     assignment: {
-      type:
-        | 'FUNGIBLE'
-        | 'NON_FUNGIBLE'
-        | 'INFLATION_RIGHT'
-        | 'REPLACE_RIGHT'
-        | 'ANY';
+      type: 'FUNGIBLE' | 'NON_FUNGIBLE' | 'INFLATION_RIGHT' | 'ANY';
       amount?: number;
     },
     durationSeconds: number | null,
