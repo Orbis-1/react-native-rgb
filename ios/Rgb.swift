@@ -209,14 +209,11 @@ public class RgbSwiftHelper: NSObject {
         bitcoinNetwork: bitcoinNetwork,
         databaseType: .sqlite,
         maxAllocationsPerUtxo: UInt32(maxAllocationsPerUtxo.intValue),
-        accountXpubVanilla: accountXpubVanilla,
-        accountXpubColored: accountXpubColored,
-        mnemonic: mnemonic,
-        masterFingerprint: masterFingerprint,
-        vanillaKeychain: UInt8(vanillaKeychain.intValue),
         supportedSchemas: schemaList
       )
-      let wallet = try Wallet(walletData: walletData)
+      let keys = SinglesigKeys(accountXpubVanilla: accountXpubVanilla, accountXpubColored: accountXpubColored, vanillaKeychain: UInt8(vanillaKeychain.intValue), masterFingerprint: masterFingerprint, mnemonic: mnemonic)
+      let wallet = try Wallet(walletData: walletData, keys: keys)
+
       
       let store = WalletStore.shared
       let walletId = store.create(wallet: wallet)
@@ -320,8 +317,6 @@ public class RgbSwiftHelper: NSObject {
         fatalError("Amount is required for INFLATION_RIGHT assignment")
       }
       return .inflationRight(amount: amount.uint64Value)
-    case "REPLACE_RIGHT":
-      return .replaceRight
     case "ANY":
       return .any
     default:
@@ -626,7 +621,7 @@ public class RgbSwiftHelper: NSObject {
       let receiveData = try session.wallet.blindReceive(
         assetId: assetId,
         assignment: assignmentObj,
-        durationSeconds: durationSeconds?.uint32Value,
+        expirationTimestamp: durationSeconds?.uint64Value,
         transportEndpoints: endpoints,
         minConfirmations: minConfirmations.uint8Value
       )
@@ -960,6 +955,65 @@ public class RgbSwiftHelper: NSObject {
       }
       dict["precision"] = NSNumber(value: metadata.precision)
       dict["maxSupply"] = NSNumber(value: metadata.maxSupply)
+      dict["assetSchema"] = assetSchemaToString(metadata.assetSchema)
+      dict["knownCirculatingSupply"] = NSNumber(value: metadata.knownCirculatingSupply)
+      dict["initialSupply"] = NSNumber(value: metadata.initialSupply)
+      if let rejectListUrl = metadata.rejectListUrl {
+        dict["rejectListUrl"] = rejectListUrl
+      }
+      if let token = metadata.token {
+        var tokenDict: [String: Any] = [
+          "index": NSNumber(value: token.index)
+        ]
+        
+        if let ticker = token.ticker {
+          tokenDict["ticker"] = ticker
+        }
+        if let name = token.name {
+          tokenDict["name"] = name
+        }
+        if let details = token.details {
+          tokenDict["details"] = details
+        }
+        
+        if let embeddedMedia = token.embeddedMedia {
+          tokenDict["embeddedMedia"] = [
+            "mime": embeddedMedia.mime,
+            "data": embeddedMedia.data.map { NSNumber(value: $0) }
+          ] as NSDictionary
+        }
+        
+        if let media = token.media {
+          tokenDict["media"] = [
+            "filePath": media.filePath,
+            "mime": media.mime,
+            "digest": media.digest
+          ] as NSDictionary
+        }
+        
+        var attachmentsArray: [[String: Any]] = []
+        for (key, media) in token.attachments {
+          attachmentsArray.append([
+            "key": NSNumber(value: key),
+            "filePath": media.filePath,
+            "mime": media.mime,
+            "digest": media.digest
+          ] as [String: Any])
+        }
+        tokenDict["attachments"] = attachmentsArray
+        
+        if let reserves = token.reserves {
+          tokenDict["reserves"] = [
+            "utxo": [
+              "txid": reserves.utxo.txid,
+              "vout": NSNumber(value: reserves.utxo.vout)
+            ] as NSDictionary,
+            "proof": reserves.proof.map { NSNumber(value: $0) }
+          ] as NSDictionary
+        }
+        
+        dict["token"] = tokenDict
+      }
       dict["timestamp"] = NSNumber(value: metadata.timestamp)
       
       return dict as NSDictionary
@@ -1019,6 +1073,7 @@ public class RgbSwiftHelper: NSObject {
     case .testnet4: networkString = "TESTNET4"
     case .regtest: networkString = "REGTEST"
     case .signet: networkString = "SIGNET"
+    case .signetCustom: networkString = "SIGNET_CUSTOM"
     }
     
     let dbTypeString: String
@@ -1036,21 +1091,22 @@ public class RgbSwiftHelper: NSObject {
       }
     }
     
+    var keys = session.wallet.getKeys()
     var dict: [String: Any] = [
       "dataDir": walletData.dataDir,
       "bitcoinNetwork": networkString,
       "databaseType": dbTypeString,
       "maxAllocationsPerUtxo": NSNumber(value: walletData.maxAllocationsPerUtxo),
-      "accountXpubVanilla": walletData.accountXpubVanilla,
-      "accountXpubColored": walletData.accountXpubColored,
-      "masterFingerprint": walletData.masterFingerprint,
+      "accountXpubVanilla": keys.accountXpubVanilla,
+      "accountXpubColored": keys.accountXpubColored,
+      "masterFingerprint": keys.masterFingerprint,
       "supportedSchemas": schemaStrings
     ]
     
-    if let mnemonic = walletData.mnemonic {
+    if let mnemonic = keys.mnemonic {
       dict["mnemonic"] = mnemonic
     }
-    if let vanillaKeychain = walletData.vanillaKeychain {
+    if let vanillaKeychain = keys.vanillaKeychain {
       dict["vanillaKeychain"] = NSNumber(value: vanillaKeychain)
     }
     
@@ -1109,13 +1165,14 @@ public class RgbSwiftHelper: NSObject {
     }
   }
   
-  @objc(_inflateBegin:assetId:inflationAmounts:feeRate:minConfirmations:)
+  @objc(_inflateBegin:assetId:inflationAmounts:feeRate:minConfirmations:dryRun:)
   public static func _inflateBegin(
     _ walletId: NSNumber,
     _ assetId: String,
     _ inflationAmounts: NSArray,
     _ feeRate: NSNumber,
-    _ minConfirmations: NSNumber
+    _ minConfirmations: NSNumber,
+    _ dryRun: Bool
   ) -> NSDictionary {
     guard let session = WalletStore.shared.get(id: walletId.intValue) else {
       return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
@@ -1138,7 +1195,8 @@ public class RgbSwiftHelper: NSObject {
         assetId: assetId,
         inflationAmounts: amounts,
         feeRate: feeRate.uint64Value,
-        minConfirmations: minConfirmations.uint8Value
+        minConfirmations: minConfirmations.uint8Value,
+        dryRun: dryRun
       )
       
       return ["psbt": psbt] as NSDictionary
@@ -1212,7 +1270,7 @@ public class RgbSwiftHelper: NSObject {
     }
   }
   
-  @objc(_issueAssetIfa:ticker:name:precision:amounts:inflationAmounts:replaceRightsNum:rejectListUrl:)
+  @objc(_issueAssetIfa:ticker:name:precision:amounts:inflationAmounts:rejectListUrl:)
   public static func _issueAssetIfa(
     _ walletId: NSNumber,
     _ ticker: String,
@@ -1220,7 +1278,6 @@ public class RgbSwiftHelper: NSObject {
     _ precision: NSNumber,
     _ amounts: NSArray,
     _ inflationAmounts: NSArray,
-    _ replaceRightsNum: NSNumber,
     _ rejectListUrl: String?
   ) -> NSDictionary {
     guard let session = WalletStore.shared.get(id: walletId.intValue) else {
@@ -1248,7 +1305,6 @@ public class RgbSwiftHelper: NSObject {
         precision: precision.uint8Value,
         amounts: amountsList,
         inflationAmounts: inflationAmountsList,
-        replaceRightsNum: replaceRightsNum.uint8Value,
         rejectListUrl: rejectListUrl
       )
       
@@ -1461,6 +1517,7 @@ public class RgbSwiftHelper: NSObject {
         case .waitingConfirmations: statusString = "WAITING_CONFIRMATIONS"
         case .settled: statusString = "SETTLED"
         case .failed: statusString = "FAILED"
+        case .initiated: statusString = "INITIATED"
         }
         
         var transferDict: [String: Any] = [
@@ -1478,8 +1535,8 @@ public class RgbSwiftHelper: NSObject {
         if let recipientId = transfer.recipientId {
           transferDict["recipientId"] = recipientId
         }
-        if let expiration = transfer.expiration {
-          transferDict["expiration"] = NSNumber(value: expiration)
+        if let expiration = transfer.expirationTimestamp {
+          transferDict["expirationTimestamp"] = NSNumber(value: expiration)
         }
         
         if let requestedAssignment = transfer.requestedAssignment {
@@ -1618,6 +1675,7 @@ public class RgbSwiftHelper: NSObject {
           case .waitingConfirmations: statusString = "WAITING_CONFIRMATIONS"
           case .settled: statusString = "SETTLED"
           case .failed: statusString = "FAILED"
+          case .initiated: statusString = "INITIATED"
           }
           refreshedDict["updatedStatus"] = statusString
         }
@@ -1637,13 +1695,14 @@ public class RgbSwiftHelper: NSObject {
     }
   }
   
-  @objc(_send:recipientMap:donation:feeRate:minConfirmations:skipSync:)
+  @objc(_send:recipientMap:donation:feeRate:minConfirmations:expirationTimestamp:skipSync:)
   public static func _send(
     _ walletId: NSNumber,
     _ recipientMap: NSDictionary,
     _ donation: NSNumber,
     _ feeRate: NSNumber,
     _ minConfirmations: NSNumber,
+    _ expirationTimestamp: NSNumber,
     _ skipSync: NSNumber
   ) -> NSDictionary {
     guard let session = WalletStore.shared.get(id: walletId.intValue) else {
@@ -1674,6 +1733,7 @@ public class RgbSwiftHelper: NSObject {
         donation: donation.boolValue,
         feeRate: feeRate.uint64Value,
         minConfirmations: minConfirmations.uint8Value,
+        expirationTimestamp: expirationTimestamp.uint64Value,
         skipSync: skipSync.boolValue
       )
       
@@ -1687,13 +1747,15 @@ public class RgbSwiftHelper: NSObject {
     }
   }
   
-  @objc(_sendBegin:recipientMap:donation:feeRate:minConfirmations:)
+  @objc(_sendBegin:recipientMap:donation:feeRate:minConfirmations:expirationTimestamp:dryRun:)
   public static func _sendBegin(
     _ walletId: NSNumber,
     _ recipientMap: NSDictionary,
     _ donation: NSNumber,
     _ feeRate: NSNumber,
-    _ minConfirmations: NSNumber
+    _ minConfirmations: NSNumber,
+    _ expirationTimestamp: NSNumber,
+    _ dryRun: Bool
   ) -> NSDictionary {
     guard let session = WalletStore.shared.get(id: walletId.intValue) else {
       return ["error": "Wallet with id \(walletId) not found"] as NSDictionary
@@ -1722,7 +1784,9 @@ public class RgbSwiftHelper: NSObject {
         recipientMap: recipientMapNative,
         donation: donation.boolValue,
         feeRate: feeRate.uint64Value,
-        minConfirmations: minConfirmations.uint8Value
+        minConfirmations: minConfirmations.uint8Value,
+        expirationTimestamp: expirationTimestamp.uint64Value,
+        dryRun: dryRun
       )
       
       return ["psbt": psbt] as NSDictionary
@@ -1942,7 +2006,7 @@ public class RgbSwiftHelper: NSObject {
       let receiveData = try session.wallet.witnessReceive(
         assetId: assetId,
         assignment: assignmentObj,
-        durationSeconds: durationSeconds?.uint32Value,
+        expirationTimestamp: durationSeconds?.uint64Value,
         transportEndpoints: endpoints,
         minConfirmations: minConfirmations.uint8Value
       )
@@ -1968,8 +2032,6 @@ public class RgbSwiftHelper: NSObject {
     case .inflationRight(let amount):
       assignmentDict["type"] = "INFLATION_RIGHT"
       assignmentDict["amount"] = NSNumber(value: amount)
-    case .replaceRight:
-      assignmentDict["type"] = "REPLACE_RIGHT"
     case .any:
       assignmentDict["type"] = "ANY"
     }
@@ -2000,6 +2062,7 @@ public class RgbSwiftHelper: NSObject {
     case .testnet4: return "TESTNET4"
     case .regtest: return "REGTEST"
     case .signet: return "SIGNET"
+    case .signetCustom: return "SIGNET_CUSTOM"
     }
   }
   

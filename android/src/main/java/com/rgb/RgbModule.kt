@@ -26,8 +26,19 @@ import org.rgbtools.generateKeys
 import org.rgbtools.restoreKeys
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
-import org.rgbtools.Token
+import org.rgbtools.AssetCfa
+import org.rgbtools.AssetIfa
+import org.rgbtools.AssetNia
+import org.rgbtools.AssetUda
+import org.rgbtools.Balance
 import org.rgbtools.Invoice
+import org.rgbtools.OperationResult
+import org.rgbtools.Outpoint
+import org.rgbtools.ReceiveData
+import org.rgbtools.SinglesigKeys
+import org.rgbtools.TransactionType
+import org.rgbtools.TransferKind
+import org.rgbtools.TransferStatus
 
 @ReactModule(name = RgbModule.NAME)
 class RgbModule(reactContext: ReactApplicationContext) :
@@ -141,7 +152,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       }
     }
   }
-  
+
   override fun decodeInvoice(invoice: String, promise: Promise) {
     coroutineScope.launch(Dispatchers.IO) {
       try {
@@ -192,6 +203,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
       "TESTNET4" -> BitcoinNetwork.TESTNET4
       "REGTEST" -> BitcoinNetwork.REGTEST
       "SIGNET" -> BitcoinNetwork.SIGNET
+      "SIGNET_CUSTOM" -> BitcoinNetwork.SIGNET_CUSTOM
       else -> throw IllegalArgumentException("Unknown BitcoinNetwork: $network")
     }
   }
@@ -233,15 +245,15 @@ class RgbModule(reactContext: ReactApplicationContext) :
           dataDir = rgbDir.absolutePath,
           bitcoinNetwork = rgbNetwork,
           databaseType = DatabaseType.SQLITE,
-          maxAllocationsPerUtxo = maxAllocationsPerUtxo.toInt().toUInt(),
-          accountXpubVanilla = accountXpubVanilla,
-          accountXpubColored = accountXpubColored,
-          mnemonic = mnemonic,
-          masterFingerprint = masterFingerprint,
-          vanillaKeychain = vanillaKeychain.toInt().toUByte(),
+          maxAllocationsPerUtxo = maxAllocationsPerUtxo.toLong().toUInt(),
           supportedSchemas = schemaList
         )
-        val wallet = Wallet(walletData)
+        val keys = SinglesigKeys(
+          accountXpubVanilla, accountXpubColored,
+          vanillaKeychain.toLong().toUByte(), masterFingerprint,
+          mnemonic
+        )
+        val wallet = Wallet(walletData, keys)
         val walletId = WalletStore.create(wallet)
         withContext(Dispatchers.Main) {
           promise.resolve(walletId)
@@ -355,7 +367,6 @@ class RgbModule(reactContext: ReactApplicationContext) :
         val amount = assignmentMap.getDouble("amount").toULong()
         Assignment.InflationRight(amount)
       }
-      "REPLACE_RIGHT" -> Assignment.ReplaceRight
       "ANY" -> Assignment.Any
       else -> throw IllegalArgumentException("Unknown Assignment type: $type")
     }
@@ -416,9 +427,6 @@ class RgbModule(reactContext: ReactApplicationContext) :
         map.putString("type", "INFLATION_RIGHT")
         map.putDouble("amount", assignment.amount.toDouble())
       }
-      is Assignment.ReplaceRight -> {
-        map.putString("type", "REPLACE_RIGHT")
-      }
       is Assignment.Any -> {
         map.putString("type", "ANY")
       }
@@ -426,14 +434,14 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun outpointToMap(outpoint: org.rgbtools.Outpoint): WritableMap {
+  private fun outpointToMap(outpoint: Outpoint): WritableMap {
     val map = Arguments.createMap()
     map.putString("txid", outpoint.txid)
     map.putDouble("vout", outpoint.vout.toDouble())
     return map
   }
 
-  private fun balanceToMap(balance: org.rgbtools.Balance): WritableMap {
+  private fun balanceToMap(balance: Balance): WritableMap {
     val map = Arguments.createMap()
     map.putDouble("settled", balance.settled.toDouble())
     map.putDouble("future", balance.future.toDouble())
@@ -441,7 +449,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun assetCfaToMap(asset: org.rgbtools.AssetCfa): WritableMap {
+  private fun assetCfaToMap(asset: AssetCfa): WritableMap {
     val map = Arguments.createMap()
     map.putString("assetId", asset.assetId)
     map.putString("name", asset.name)
@@ -461,7 +469,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun assetIfaToMap(asset: org.rgbtools.AssetIfa): WritableMap {
+  private fun assetIfaToMap(asset: AssetIfa): WritableMap {
     val map = Arguments.createMap()
     map.putString("assetId", asset.assetId)
     map.putString("ticker", asset.ticker)
@@ -485,7 +493,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun assetNiaToMap(asset: org.rgbtools.AssetNia): WritableMap {
+  private fun assetNiaToMap(asset: AssetNia): WritableMap {
     val map = Arguments.createMap()
     map.putString("assetId", asset.assetId)
     map.putString("ticker", asset.ticker)
@@ -506,7 +514,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun assetUdaToMap(asset: org.rgbtools.AssetUda): WritableMap {
+  private fun assetUdaToMap(asset: AssetUda): WritableMap {
     val map = Arguments.createMap()
     map.putString("assetId", asset.assetId)
     map.putString("ticker", asset.ticker)
@@ -548,14 +556,14 @@ class RgbModule(reactContext: ReactApplicationContext) :
     return map
   }
 
-  private fun operationResultToMap(result: org.rgbtools.OperationResult): WritableMap {
+  private fun operationResultToMap(result: OperationResult): WritableMap {
     val map = Arguments.createMap()
     map.putString("txid", result.txid)
     map.putInt("batchTransferIdx", result.batchTransferIdx)
     return map
   }
 
-  private fun receiveDataToMap(data: org.rgbtools.ReceiveData): WritableMap {
+  private fun receiveDataToMap(data: ReceiveData): WritableMap {
     val map = Arguments.createMap()
     map.putString("invoice", data.invoice)
     map.putString("recipientId", data.recipientId)
@@ -628,9 +636,9 @@ class RgbModule(reactContext: ReactApplicationContext) :
         val receiveData = session.wallet.blindReceive(
           assetId,
           assignmentObj,
-          durationSeconds?.toInt()?.toUInt(),
+          durationSeconds?.toLong()?.toULong(),
           endpoints,
-          minConfirmations.toInt().toUByte()
+          minConfirmations.toLong().toUByte()
         )
 
         withContext(Dispatchers.Main) {
@@ -1092,6 +1100,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           ?: throw IllegalStateException("Wallet with id $walletId not found")
 
         val walletData = session.wallet.getWalletData()
+        val keys = session.wallet.getKeys()
         val map = Arguments.createMap()
         map.putString("dataDir", walletData.dataDir)
 
@@ -1113,11 +1122,11 @@ class RgbModule(reactContext: ReactApplicationContext) :
         map.putString("databaseType", dbTypeString)
 
         map.putDouble("maxAllocationsPerUtxo", walletData.maxAllocationsPerUtxo.toDouble())
-        map.putString("accountXpubVanilla", walletData.accountXpubVanilla)
-        map.putString("accountXpubColored", walletData.accountXpubColored)
-        walletData.mnemonic?.let { map.putString("mnemonic", it) }
-        map.putString("masterFingerprint", walletData.masterFingerprint)
-        walletData.vanillaKeychain?.let { map.putInt("vanillaKeychain", it.toInt()) }
+        map.putString("accountXpubVanilla", keys.accountXpubVanilla)
+        map.putString("accountXpubColored", keys.accountXpubColored)
+        keys.mnemonic?.let { map.putString("mnemonic", it) }
+        map.putString("masterFingerprint", keys.masterFingerprint)
+        keys.vanillaKeychain?.let { map.putInt("vanillaKeychain", it.toInt()) }
         val schemasArray = Arguments.createArray()
         walletData.supportedSchemas.forEach { schema ->
           val schemaString = when (schema) {
@@ -1209,6 +1218,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     inflationAmounts: ReadableArray,
     feeRate: Double,
     minConfirmations: Double,
+    dryRun: Boolean,
     promise: Promise
   ) {
     coroutineScope.launch(Dispatchers.IO) {
@@ -1229,7 +1239,8 @@ class RgbModule(reactContext: ReactApplicationContext) :
           assetId,
           amounts,
           feeRate.toULong(),
-          minConfirmations.toInt().toUByte()
+          minConfirmations.toInt().toUByte(),
+          dryRun
         )
 
         withContext(Dispatchers.Main) {
@@ -1317,7 +1328,6 @@ class RgbModule(reactContext: ReactApplicationContext) :
     precision: Double,
     amounts: ReadableArray,
     inflationAmounts: ReadableArray,
-    replaceRightsNum: Double,
     rejectListUrl: String?,
     promise: Promise
   ) {
@@ -1342,7 +1352,6 @@ class RgbModule(reactContext: ReactApplicationContext) :
           precision.toInt().toUByte(),
           amountsList,
           inflationAmountsList,
-          replaceRightsNum.toInt().toUByte(),
           rejectListUrl
         )
 
@@ -1509,10 +1518,10 @@ class RgbModule(reactContext: ReactApplicationContext) :
         transactions.forEach { tx ->
           val txMap = Arguments.createMap()
           val txTypeString = when (tx.transactionType) {
-            org.rgbtools.TransactionType.RGB_SEND -> "RGB_SEND"
-            org.rgbtools.TransactionType.DRAIN -> "DRAIN"
-            org.rgbtools.TransactionType.CREATE_UTXOS -> "CREATE_UTXOS"
-            org.rgbtools.TransactionType.USER -> "USER"
+            TransactionType.RGB_SEND -> "RGB_SEND"
+            TransactionType.DRAIN -> "DRAIN"
+            TransactionType.CREATE_UTXOS -> "CREATE_UTXOS"
+            TransactionType.USER -> "USER"
           }
           txMap.putString("transactionType", txTypeString)
           txMap.putString("txid", tx.txid)
@@ -1558,25 +1567,26 @@ class RgbModule(reactContext: ReactApplicationContext) :
           transferMap.putDouble("updatedAt", transfer.updatedAt.toDouble())
 
           val kindString = when (transfer.kind) {
-            org.rgbtools.TransferKind.ISSUANCE -> "ISSUANCE"
-            org.rgbtools.TransferKind.RECEIVE_BLIND -> "RECEIVE_BLIND"
-            org.rgbtools.TransferKind.RECEIVE_WITNESS -> "RECEIVE_WITNESS"
-            org.rgbtools.TransferKind.SEND -> "SEND"
-            org.rgbtools.TransferKind.INFLATION -> "INFLATION"
+            TransferKind.ISSUANCE -> "ISSUANCE"
+            TransferKind.RECEIVE_BLIND -> "RECEIVE_BLIND"
+            TransferKind.RECEIVE_WITNESS -> "RECEIVE_WITNESS"
+            TransferKind.SEND -> "SEND"
+            TransferKind.INFLATION -> "INFLATION"
           }
           transferMap.putString("kind", kindString)
 
           val statusString = when (transfer.status) {
-            org.rgbtools.TransferStatus.WAITING_COUNTERPARTY -> "WAITING_COUNTERPARTY"
-            org.rgbtools.TransferStatus.WAITING_CONFIRMATIONS -> "WAITING_CONFIRMATIONS"
-            org.rgbtools.TransferStatus.SETTLED -> "SETTLED"
-            org.rgbtools.TransferStatus.FAILED -> "FAILED"
+            TransferStatus.WAITING_COUNTERPARTY -> "WAITING_COUNTERPARTY"
+            TransferStatus.WAITING_CONFIRMATIONS -> "WAITING_CONFIRMATIONS"
+            TransferStatus.SETTLED -> "SETTLED"
+            TransferStatus.FAILED -> "FAILED"
+            TransferStatus.INITIATED -> "INITIATED"
           }
           transferMap.putString("status", statusString)
 
           transfer.txid?.let { transferMap.putString("txid", it) }
           transfer.recipientId?.let { transferMap.putString("recipientId", it) }
-          transfer.expiration?.let { transferMap.putDouble("expiration", it.toDouble()) }
+          transfer.expirationTimestamp?.let { transferMap.putDouble("expirationTimestamp", it.toDouble()) }
 
           transfer.requestedAssignment?.let {
             transferMap.putMap("requestedAssignment", assignmentToMap(it))
@@ -1706,10 +1716,11 @@ class RgbModule(reactContext: ReactApplicationContext) :
           val refreshedMap = Arguments.createMap()
           refreshedTransfer.updatedStatus?.let { status ->
             val statusString = when (status) {
-              org.rgbtools.TransferStatus.WAITING_COUNTERPARTY -> "WAITING_COUNTERPARTY"
-              org.rgbtools.TransferStatus.WAITING_CONFIRMATIONS -> "WAITING_CONFIRMATIONS"
-              org.rgbtools.TransferStatus.SETTLED -> "SETTLED"
-              org.rgbtools.TransferStatus.FAILED -> "FAILED"
+              TransferStatus.WAITING_COUNTERPARTY -> "WAITING_COUNTERPARTY"
+              TransferStatus.WAITING_CONFIRMATIONS -> "WAITING_CONFIRMATIONS"
+              TransferStatus.SETTLED -> "SETTLED"
+              TransferStatus.FAILED -> "FAILED"
+              TransferStatus.INITIATED -> "INITIATED"
             }
             refreshedMap.putString("updatedStatus", statusString)
           }
@@ -1737,6 +1748,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
     donation: Boolean,
     feeRate: Double,
     minConfirmations: Double,
+    expirationTimestamp: Double,
     skipSync: Boolean,
     promise: Promise
   ) {
@@ -1768,6 +1780,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
           donation,
           feeRate.toULong(),
           minConfirmations.toInt().toUByte(),
+          expirationTimestamp.toLong().toULong(),
           skipSync
         )
 
@@ -1789,6 +1802,8 @@ class RgbModule(reactContext: ReactApplicationContext) :
     donation: Boolean,
     feeRate: Double,
     minConfirmations: Double,
+    expirationTimestamp: Double,
+    dryRun: Boolean,
     promise: Promise
   ) {
     coroutineScope.launch(Dispatchers.IO) {
@@ -1818,7 +1833,9 @@ class RgbModule(reactContext: ReactApplicationContext) :
           recipientMapNative,
           donation,
           feeRate.toULong(),
-          minConfirmations.toInt().toUByte()
+          minConfirmations.toInt().toUByte(),
+          expirationTimestamp.toLong().toULong(),
+          dryRun
         )
 
         withContext(Dispatchers.Main) {
@@ -2048,7 +2065,7 @@ class RgbModule(reactContext: ReactApplicationContext) :
         val receiveData = session.wallet.witnessReceive(
           assetId,
           assignmentObj,
-          durationSeconds?.toInt()?.toUInt(),
+          durationSeconds?.toLong()?.toULong(),
           endpoints,
           minConfirmations.toInt().toUByte()
         )
